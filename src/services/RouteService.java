@@ -1,0 +1,90 @@
+
+package services;
+
+import models.Route;
+import datastructures.Graph;
+
+public class RouteService {
+
+    private Route[] routes;
+    private int routeCount;
+    private Graph graph;
+
+    public RouteService() {
+        routes = new Route[100];
+        routeCount = 0;
+        graph = new Graph();
+    }
+
+    public boolean addRoute(Route route) {
+
+        if (route == null || routeCount == routes.length) {
+            return false;
+        }
+
+        for (int i = 0; i < routeCount; i++) {
+            if (routes[i].getRouteId() == route.getRouteId()) {
+                return false;
+            }
+        }
+
+        routes[routeCount] = route;
+        routeCount++;
+
+        graph.addRoute(route);
+
+        return true;
+    }
+
+    public void displayRoutes() {
+
+        if (routeCount == 0) {
+            System.out.println("No routes available!");
+            return;
+        }
+
+        System.out.println("\n===== ROUTE RECORDS =====");
+
+        for (int i = 0; i < routeCount; i++) {
+            System.out.println(routes[i]);
+            System.out.println("--------------------");
+        }
+    }
+
+    public void displayRouteGraph() {
+        graph.displayGraph();
+    }
+
+    public void searchRoute(int routeId) {
+
+        for (int i = 0; i < routeCount; i++) {
+
+            if (routes[i].getRouteId() == routeId) {
+                System.out.println("Route Found!");
+                System.out.println(routes[i]);
+                return;
+            }
+        }
+
+        System.out.println("Route Not Found!");
+    }
+
+    public void displayBFS(String startingCity) {
+        graph.BFS(startingCity);
+    }
+
+    public int getRouteCount() {
+        return routeCount;
+    }
+    public Route findRoute(int routeId) {
+
+        for (int i = 0; i < routeCount; i++) {
+
+            if (routes[i].getRouteId() == routeId) {
+                return routes[i];
+            }
+        }
+
+        return null;
+    }
+}

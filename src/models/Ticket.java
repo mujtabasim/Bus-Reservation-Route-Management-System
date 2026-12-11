@@ -59,6 +59,11 @@ public class Ticket {
             this.status = status;
         }
     }
+    public void setSeatNumber(int seatNumber) {
+        if (seatNumber >= 0) {
+            this.seatNumber = seatNumber;
+        }
+    }
 
     @Override
     public String toString() {
