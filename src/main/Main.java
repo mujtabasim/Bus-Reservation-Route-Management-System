@@ -305,126 +305,187 @@ public class Main {
 //        passengerService.displayPassengers();
 
 
-        System.out.println("\n===== TICKET BOOKING TESTING =====");
+//        System.out.println("\n===== TICKET BOOKING TESTING =====");
+//
+//        BusService bookingBusService = new BusService();
+//        PassengerService bookingPassengerService = new PassengerService();
+//        RouteService bookingRouteService = new RouteService();
+//
+//        bookingBusService.addBus(
+//                new Bus(101, "KHI-101", "Luxury", 40)
+//        );
+//
+//        bookingPassengerService.addPassenger(
+//                new Passenger(1, "Ali Ahmed", "03001234567", "ali@gmail.com")
+//        );
+//
+//        bookingRouteService.addRoute(
+//                new Route(1, "Karachi", "Hyderabad", 160, 2, 1000)
+//        );
+//
+//        TicketService ticketService = new TicketService(
+//                bookingBusService,
+//                bookingPassengerService,
+//                bookingRouteService
+//        );
+//
+//        Ticket bookedTicket = ticketService.bookTicket(1, 101, 1);
+//
+//        if (bookedTicket != null) {
+//            System.out.println(bookedTicket);
+//        }
+//
+//        System.out.println("\n===== UPDATED BUS SEATS =====");
+//
+//        Bus bus = bookingBusService.searchBus(101);
+//
+//        System.out.println("Total Seats: " + bus.getTotalSeats());
+//        System.out.println("Available Seats: " + bus.getAvailableSeats());
+//
+//        ticketService.displayTickets();
+//
+//        System.out.println("\n===== TICKET CANCELLATION TESTING =====");
+//
+//        ticketService.cancelTicket(1001);
+//
+//        System.out.println("\n===== UPDATED BUS SEATS =====");
+//
+//        System.out.println("Total Seats: " + bus.getTotalSeats());
+//        System.out.println("Available Seats: " + bus.getAvailableSeats());
+//
+//        ticketService.displayTickets();
+//
+//        System.out.println("\n===== WAITING LIST TESTING =====");
+//
+//        BusService testBusService = new BusService();
+//        PassengerService testPassengerService = new PassengerService();
+//        RouteService testRouteService = new RouteService();
+//
+//        testBusService.addBus(
+//                new Bus(201, "KHI-201", "Luxury", 1)
+//        );
+//
+//        testPassengerService.addPassenger(
+//                new Passenger(11, "Ali Ahmed", "03001111111", "ali@gmail.com")
+//        );
+//
+//        testPassengerService.addPassenger(
+//                new Passenger(12, "Sara Khan", "03002222222", "sara@gmail.com")
+//        );
+//
+//        testRouteService.addRoute(
+//                new Route(11, "Karachi", "Hyderabad", 160, 2, 1000)
+//        );
+//
+//        TicketService testTicketService = new TicketService(
+//                testBusService,
+//                testPassengerService,
+//                testRouteService
+//        );
+//
+//        System.out.println("\n--- First Booking ---");
+//
+//        testTicketService.bookTicket(11, 201, 11);
+//
+//        System.out.println("\n--- Second Booking ---");
 
-        BusService bookingBusService = new BusService();
-        PassengerService bookingPassengerService = new PassengerService();
-        RouteService bookingRouteService = new RouteService();
+//        testTicketService.bookTicket(12, 201, 11);
+//
+//        System.out.println("\n--- Current Waiting List ---");
+//
+//        testTicketService.displayWaitingList();
+//
+//        System.out.println("\n--- Tickets Before Cancellation ---");
+//
+//        testTicketService.displayTickets();
+//
+//        System.out.println("\n--- Cancel First Ticket ---");
+//
+//        testTicketService.cancelTicket(1001);
+//
+//        System.out.println("\n--- Waiting List After Cancellation ---");
+//
+//        testTicketService.displayWaitingList();
+//
+//        System.out.println("\n--- Tickets After Cancellation ---");
+//
+//        testTicketService.displayTickets();
+//
+//        System.out.println("\n--- Final Bus Seats ---");
+//
+//        Bus testBus = testBusService.searchBus(201);
+//
+//        System.out.println("Total Seats: " + testBus.getTotalSeats());
+//        System.out.println("Available Seats: " + testBus.getAvailableSeats());
+//
+//        System.out.println("\n===== TICKET SEARCH TESTING =====");
+//
+//        Ticket searchedTicket = testTicketService.searchTicket(1002);
+//
+//        if (searchedTicket != null) {
+//            System.out.println(searchedTicket);
+//        }
 
-        bookingBusService.addBus(
-                new Bus(101, "KHI-101", "Luxury", 40)
-        );
 
-        bookingPassengerService.addPassenger(
-                new Passenger(1, "Ali Ahmed", "03001234567", "ali@gmail.com")
-        );
+//        System.out.println("\n===== MERGE SORT INTEGRATION =====");
+//
+//        BusService sortingService = new BusService();
+//
+//        sortingService.addBus(
+//                new Bus(105, "KHI-105", "Standard", 40)
+//        );
+//
+//        sortingService.addBus(
+//                new Bus(102, "KHI-102", "Luxury", 45)
+//        );
+//
+//        sortingService.addBus(
+//                new Bus(108, "KHI-108", "Standard", 35)
+//        );
+//
+//        sortingService.addBus(
+//                new Bus(101, "KHI-101", "Luxury", 50)
+//        );
+//
+//        sortingService.displaySortedBuses();
+//
+//        System.out.println("\n===== BINARY SEARCH INTEGRATION =====");
+//
+//        Bus foundBus = sortingService.searchBusBinary(108);
+//
+//        if (foundBus != null) {
+//            System.out.println(foundBus);
+//        }
+//
+//        System.out.println("\n===== QUICK SORT INTEGRATION =====");
+//
+//        sortingService.displayBusesQuickSort();
 
-        bookingRouteService.addRoute(
-                new Route(1, "Karachi", "Hyderabad", 160, 2, 1000)
-        );
+//        PassengerService passengerService = new PassengerService();
+//
+//        passengerService.addPassenger(
+//                new Passenger(1, "Ali Ahmed", "03001234567", "ali@gmail.com")
+//        );
+//
+//        passengerService.addPassenger(
+//                new Passenger(2, "Sara Khan", "03001234568", "sara@gmail.com")
+//        );
+//
+//        System.out.println("\n===== LINEAR SEARCH INTEGRATION =====");
+//
+//        Passenger foundPassenger = passengerService.searchPassenger(2);
+//
+//        if (foundPassenger != null) {
+//            System.out.println(foundPassenger);
+//        }
 
-        TicketService ticketService = new TicketService(
-                bookingBusService,
-                bookingPassengerService,
-                bookingRouteService
-        );
+        RouteService routeService = new RouteService();
+        routeService.addRoute(new Route(1, "Karachi", "Hyderabad", 160, 2, 1000));
+        routeService.addRoute(new Route(2, "Hyderabad", "Sukkur", 330, 4, 1800));
+        System.out.println("\n===== ROUTE BINARY SEARCH TESTING =====");
 
-        Ticket bookedTicket = ticketService.bookTicket(1, 101, 1);
-
-        if (bookedTicket != null) {
-            System.out.println(bookedTicket);
-        }
-
-        System.out.println("\n===== UPDATED BUS SEATS =====");
-
-        Bus bus = bookingBusService.searchBus(101);
-
-        System.out.println("Total Seats: " + bus.getTotalSeats());
-        System.out.println("Available Seats: " + bus.getAvailableSeats());
-
-        ticketService.displayTickets();
-
-        System.out.println("\n===== TICKET CANCELLATION TESTING =====");
-
-        ticketService.cancelTicket(1001);
-
-        System.out.println("\n===== UPDATED BUS SEATS =====");
-
-        System.out.println("Total Seats: " + bus.getTotalSeats());
-        System.out.println("Available Seats: " + bus.getAvailableSeats());
-
-        ticketService.displayTickets();
-
-        System.out.println("\n===== WAITING LIST TESTING =====");
-
-        BusService testBusService = new BusService();
-        PassengerService testPassengerService = new PassengerService();
-        RouteService testRouteService = new RouteService();
-
-        testBusService.addBus(
-                new Bus(201, "KHI-201", "Luxury", 1)
-        );
-
-        testPassengerService.addPassenger(
-                new Passenger(11, "Ali Ahmed", "03001111111", "ali@gmail.com")
-        );
-
-        testPassengerService.addPassenger(
-                new Passenger(12, "Sara Khan", "03002222222", "sara@gmail.com")
-        );
-
-        testRouteService.addRoute(
-                new Route(11, "Karachi", "Hyderabad", 160, 2, 1000)
-        );
-
-        TicketService testTicketService = new TicketService(
-                testBusService,
-                testPassengerService,
-                testRouteService
-        );
-
-        System.out.println("\n--- First Booking ---");
-
-        testTicketService.bookTicket(11, 201, 11);
-
-        System.out.println("\n--- Second Booking ---");
-
-        testTicketService.bookTicket(12, 201, 11);
-
-        System.out.println("\n--- Current Waiting List ---");
-
-        testTicketService.displayWaitingList();
-
-        System.out.println("\n--- Tickets Before Cancellation ---");
-
-        testTicketService.displayTickets();
-
-        System.out.println("\n--- Cancel First Ticket ---");
-
-        testTicketService.cancelTicket(1001);
-
-        System.out.println("\n--- Waiting List After Cancellation ---");
-
-        testTicketService.displayWaitingList();
-
-        System.out.println("\n--- Tickets After Cancellation ---");
-
-        testTicketService.displayTickets();
-
-        System.out.println("\n--- Final Bus Seats ---");
-
-        Bus testBus = testBusService.searchBus(201);
-
-        System.out.println("Total Seats: " + testBus.getTotalSeats());
-        System.out.println("Available Seats: " + testBus.getAvailableSeats());
-
-        System.out.println("\n===== TICKET SEARCH TESTING =====");
-
-        Ticket searchedTicket = testTicketService.searchTicket(1002);
-
-        if (searchedTicket != null) {
-            System.out.println(searchedTicket);
-        }
+        routeService.searchRouteBinary(1);
+        routeService.searchRouteBinary(2);
 
     }
 }

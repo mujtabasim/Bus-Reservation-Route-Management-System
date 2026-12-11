@@ -3,6 +3,8 @@ package services;
 
 import models.Route;
 import datastructures.Graph;
+import algorithms.MergeSort;
+import algorithms.BinarySearch;
 
 public class RouteService {
 
@@ -76,6 +78,7 @@ public class RouteService {
     public int getRouteCount() {
         return routeCount;
     }
+
     public Route findRoute(int routeId) {
 
         for (int i = 0; i < routeCount; i++) {
@@ -86,5 +89,29 @@ public class RouteService {
         }
 
         return null;
+    }
+
+    // Binary Search for Route by Route ID
+    public void searchRouteBinary(int routeId) {
+
+        Route[] sortedRoutes = new Route[routeCount];
+
+        // Copy routes into a new array
+        for (int i = 0; i < routeCount; i++) {
+            sortedRoutes[i] = routes[i];
+        }
+
+        // Sort routes by Route ID
+        MergeSort.sortRoutes(sortedRoutes);
+
+        // Perform Binary Search
+        Route foundRoute = BinarySearch.search(sortedRoutes, routeId);
+
+        if (foundRoute != null) {
+            System.out.println("\nRoute Found!");
+            System.out.println(foundRoute);
+        } else {
+            System.out.println("\nRoute Not Found!");
+        }
     }
 }

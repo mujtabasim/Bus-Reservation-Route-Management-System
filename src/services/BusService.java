@@ -1,8 +1,10 @@
 
 package services;
-
+import algorithms.MergeSort;
+import algorithms.BinarySearch;
 import models.Bus;
 import algorithms.LinearSearch;
+import algorithms.QuickSort;
 
 public class BusService {
 
@@ -109,6 +111,57 @@ public class BusService {
 
         return true;
     }
+    public void displaySortedBuses() {
 
+        if (busCount == 0) {
+            System.out.println("No buses available!");
+            return;
+        }
+
+        Bus[] sortedBuses = getAllBuses();
+
+        MergeSort.sort(sortedBuses);
+
+        System.out.println("\n===== BUSES SORTED BY ID =====");
+
+        for (Bus bus : sortedBuses) {
+            System.out.println(bus);
+        }
+    }
+
+    public Bus searchBusBinary(int busId) {
+
+        Bus[] sortedBuses = getAllBuses();
+
+        MergeSort.sort(sortedBuses);
+
+        Bus bus = BinarySearch.search(sortedBuses, busId);
+
+        if (bus != null) {
+            System.out.println("Bus Found Using Binary Search!");
+            return bus;
+        }
+
+        System.out.println("Bus not found!");
+        return null;
+    }
+
+    public void displayBusesQuickSort() {
+
+        if (busCount == 0) {
+            System.out.println("No buses available!");
+            return;
+        }
+
+        Bus[] sortedBuses = getAllBuses();
+
+        QuickSort.sort(sortedBuses);
+
+        System.out.println("\n===== BUSES SORTED USING QUICK SORT =====");
+
+        for (Bus bus : sortedBuses) {
+            System.out.println(bus);
+        }
+    }
 
 }

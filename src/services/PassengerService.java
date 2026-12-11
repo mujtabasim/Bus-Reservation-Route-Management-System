@@ -47,14 +47,17 @@ public class PassengerService {
 
     public Passenger searchPassenger(int passengerId) {
 
-        Passenger[] activePassengers = getAllPassengers();
+        Passenger passenger = LinearSearch.search(
+                getAllPassengers(),
+                passengerId
+        );
 
-        for (Passenger passenger : activePassengers) {
-            if (passenger.getPassengerId() == passengerId) {
-                return passenger;
-            }
+        if (passenger != null) {
+            System.out.println("Passenger Found!");
+            return passenger;
         }
 
+        System.out.println("Passenger not found!");
         return null;
     }
 
