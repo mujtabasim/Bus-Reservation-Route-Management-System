@@ -114,4 +114,28 @@ public class RouteService {
             System.out.println("\nRoute Not Found!");
         }
     }
+
+    public void displaySortedRoutes() {
+
+        if (routeCount == 0) {
+            System.out.println("No routes available!");
+            return;
+        }
+
+        Route[] sortedRoutes = new Route[routeCount];
+
+        for (int i = 0; i < routeCount; i++) {
+            sortedRoutes[i] = routes[i];
+        }
+
+        MergeSort.sortRoutes(sortedRoutes);
+
+        System.out.println("\n===== ROUTES SORTED BY MERGE SORT =====");
+
+        for (int i = 0; i < sortedRoutes.length; i++) {
+            System.out.println(sortedRoutes[i]);
+            System.out.println("--------------------");
+        }
+    }
+
 }
