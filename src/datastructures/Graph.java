@@ -192,4 +192,58 @@ public class Graph {
             currentVertex = currentVertex.next;
         }
     }
+    public void BFS(String startCity) {
+
+        VertexNode start = findCity(startCity);
+
+        if (start == null) {
+            System.out.println("Starting city not found!");
+            return;
+        }
+
+        Queue<String> queue = new Queue<>();
+
+        String[] visited = new String[100];
+        int visitedCount = 0;
+
+        queue.enqueue(startCity);
+        visited[visitedCount++] = startCity;
+
+        System.out.println("BFS Traversal:");
+
+        while (!queue.isEmpty()) {
+
+            String currentCity = queue.dequeue();
+
+            System.out.print(currentCity + " ");
+
+            VertexNode currentVertex = findCity(currentCity);
+
+            EdgeNode edge = currentVertex.head;
+
+            while (edge != null) {
+
+                boolean alreadyVisited = false;
+
+                for (int i = 0; i < visitedCount; i++) {
+
+                    if (visited[i].equals(edge.destination)) {
+                        alreadyVisited = true;
+                        break;
+                    }
+                }
+
+                if (!alreadyVisited) {
+
+                    visited[visitedCount++] = edge.destination;
+
+                    queue.enqueue(edge.destination);
+                }
+
+                edge = edge.next;
+            }
+        }
+
+        System.out.println();
+    }
 }
