@@ -20,8 +20,10 @@ public class PassengerService {
             return false;
         }
 
-        if (searchPassenger(passenger.getPassengerId()) != null) {
-            return false;
+        for (int i = 0; i < passengerCount; i++) {
+            if (passengers[i].getPassengerId() == passenger.getPassengerId()) {
+                return false;
+            }
         }
 
         passengers[passengerCount] = passenger;
@@ -54,11 +56,12 @@ public class PassengerService {
 
         if (passenger != null) {
             System.out.println("Passenger Found!");
-            return passenger;
+            System.out.println(passenger);
+        } else {
+            System.out.println("Passenger Not Found!");
         }
 
-        System.out.println("Passenger not found!");
-        return null;
+        return passenger;
     }
 
     public boolean updatePassenger(int passengerId, String name,
@@ -116,5 +119,9 @@ public class PassengerService {
 
     public int getPassengerCount() {
         return passengerCount;
+    }
+
+    public Passenger findPassenger(int passengerId) {
+        return LinearSearch.search(getAllPassengers(), passengerId);
     }
 }

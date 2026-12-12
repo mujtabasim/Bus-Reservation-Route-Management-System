@@ -39,7 +39,7 @@ public class TicketService {
         }
 
         Passenger passenger =
-                passengerService.searchPassenger(passengerId);
+                passengerService.findPassenger(passengerId);
 
         Bus bus = busService.searchBus(busId);
 
@@ -80,6 +80,7 @@ public class TicketService {
             nextTicketId++;
 
             System.out.println("Bus is full! Passenger added to waiting list.");
+            System.out.println("Ticket ID: " + ticket.getTicketId());
 
             return ticket;
         }
@@ -102,6 +103,7 @@ public class TicketService {
         nextTicketId++;
 
         System.out.println("Ticket booked successfully!");
+        System.out.println("Ticket ID: " + ticket.getTicketId());
 
         return ticket;
     }
