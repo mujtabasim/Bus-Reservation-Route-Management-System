@@ -1,0 +1,1124 @@
+package gui;
+
+import algorithms.BinarySearch;
+import algorithms.LinearSearch;
+import algorithms.MergeSort;
+import algorithms.QuickSort;
+import datastructures.Queue;
+import javafx.animation.FadeTransition;
+import javafx.animation.KeyFrame;
+import javafx.animation.ParallelTransition;
+import javafx.animation.ScaleTransition;
+import javafx.animation.Timeline;
+import javafx.animation.TranslateTransition;
+import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import javafx.util.Duration;
+import javafx.util.StringConverter;
+import models.Bus;
+import models.Passenger;
+import models.Route;
+import models.Ticket;
+import services.BusService;
+import services.PassengerService;
+import services.RouteService;
+import services.TicketService;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+public class SmartBusApp extends Application {
+
+    private final BusService busService = new BusService();
+    private final PassengerService passengerService = new PassengerService();
+    private final RouteService routeService = new RouteService();
+    private final TicketService ticketService =
+            new TicketService(busService, passengerService, routeService);
+
+    private final StackPane viewHost = new StackPane();
+    private final VBox toastHost = new VBox(8);
+    private final Map<String, Button> navigationButtons = new LinkedHashMap<>();
+    private String activeView = "dashboard";
+
+    @Override
+    public void start(Stage stage) {
+        seedData();
+
+        BorderPane shell = new BorderPane();
+        shell.setLeft(buildSidebar());
+        shell.setCenter(viewHost);
+        shell.getStyleClass().add("shell");
+
+        toastHost.setAlignment(Pos.BOTTOM_RIGHT);
+        toastHost.setPadding(new Insets(0, 26, 24, 0));
+        toastHost.setMouseTransparent(true);
+
+        StackPane root = new StackPane(shell, toastHost);
+        StackPane.setAlignment(toastHost, Pos.BOTTOM_RIGHT);
+        Scene scene = new Scene(root, 1440, 920);
+        scene.getStylesheets().add(getClass().getResource("styles.css").toExternalForm());
+
+        stage.setTitle("SmartBus | Reservation & Route Management");
+        stage.setMinWidth(1120);
+        stage.setMinHeight(760);
+        stage.setScene(scene);
+        showView("dashboard");
+        stage.show();
+    }
+
+    private void seedData() {
+        busService.addBus(new Bus(101, "KHI-204", "Executive", 42));
+        busService.addBus(new Bus(102, "LHR-118", "Luxury", 36));
+        busService.addBus(new Bus(103, "ISB-307", "Business", 40));
+        busService.addBus(new Bus(104, "KHI-512", "Standard", 45));
+
+        passengerService.addPassenger(
+                new Passenger(201, "Ayesha Khan", "+92 300 1234567", "ayesha.khan@example.com"));
+        passengerService.addPassenger(
+                new Passenger(202, "Hamza Ali", "+92 321 2345678", "hamza.ali@example.com"));
+        passengerService.addPassenger(
+                new Passenger(203, "Sana Ahmed", "+92 333 3456789", "sana.ahmed@example.com"));
+        passengerService.addPassenger(
+                new Passenger(204, "Usman Raza", "+92 312 4567890", "usman.raza@example.com"));
+
+        routeService.addRoute(new Route(301, "Karachi", "Lahore", 1210, 17.5, 7200));
+        routeService.addRoute(new Route(302, "Lahore", "Islamabad", 375, 4.5, 2600));
+        routeService.addRoute(new Route(303, "Karachi", "Hyderabad", 165, 2.5, 900));
+        routeService.addRoute(new Route(304, "Islamabad", "Murree", 65, 1.8, 750));
+
+        ticketService.bookTicket(201, 101, 301);
+        ticketService.bookTicket(202, 102, 302);
+        ticketService.bookTicket(203, 103, 304);
+        ticketService.bookTicket(204, 104, 303);
+    }
+
+    private VBox buildSidebar() {
+        VBox sidebar = new VBox(8);
+        sidebar.getStyleClass().add("sidebar");
+        sidebar.setPadding(new Insets(28, 16, 20, 16));
+        sidebar.setPrefWidth(244);
+
+        Label brand = new Label("SmartBus");
+        brand.getStyleClass().add("brand");
+        Label brandCaption = new Label("RESERVATION SYSTEM");
+        brandCaption.getStyleClass().add("brand-caption");
+        VBox brandBlock = new VBox(5, brand, brandCaption);
+        brandBlock.setPadding(new Insets(4, 12, 30, 12));
+
+        Label sectionLabel = new Label("WORKSPACE");
+        sectionLabel.getStyleClass().add("sidebar-section");
+        sidebar.getChildren().addAll(brandBlock, sectionLabel);
+
+        addNavigation(sidebar, "dashboard", "Overview", "01");
+        addNavigation(sidebar, "buses", "Bus management", "02");
+        addNavigation(sidebar, "passengers", "Passengers", "03");
+        addNavigation(sidebar, "routes", "Routes & network", "04");
+        addNavigation(sidebar, "tickets", "Ticket management", "05");
+        addNavigation(sidebar, "waiting", "Waiting list", "06");
+
+        Label footer = new Label("SMARTBUS  •  OPERATIONS");
+        footer.getStyleClass().add("sidebar-footer");
+        VBox.setVgrow(footer, Priority.ALWAYS);
+        footer.setAlignment(Pos.BOTTOM_LEFT);
+        sidebar.getChildren().add(footer);
+        return sidebar;
+    }
+
+    private void addNavigation(VBox sidebar, String key, String title, String number) {
+        Label numeral = new Label(number);
+        numeral.getStyleClass().add("nav-number");
+        Label text = new Label(title);
+        text.getStyleClass().add("nav-label");
+        HBox content = new HBox(12, numeral, text);
+        content.setAlignment(Pos.CENTER_LEFT);
+
+        Button button = new Button();
+        button.setGraphic(content);
+        button.setMaxWidth(Double.MAX_VALUE);
+        button.setAlignment(Pos.CENTER_LEFT);
+        button.getStyleClass().add("nav-button");
+        button.setOnAction(event -> showView(key));
+        enableHoverScale(button, 1.015);
+        navigationButtons.put(key, button);
+        sidebar.getChildren().add(button);
+    }
+
+    private void showView(String key) {
+        activeView = key;
+        navigationButtons.forEach((view, button) ->
+                button.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("selected"),
+                        view.equals(key)));
+
+        Node next;
+        switch (key) {
+            case "buses":
+                next = buildBusView();
+                break;
+            case "passengers":
+                next = buildPassengerView();
+                break;
+            case "routes":
+                next = buildRouteView();
+                break;
+            case "tickets":
+                next = buildTicketView();
+                break;
+            case "waiting":
+                next = buildWaitingView();
+                break;
+            default:
+                next = buildDashboard();
+                activeView = "dashboard";
+                break;
+        }
+
+        viewHost.getChildren().setAll(next);
+        FadeTransition fade = new FadeTransition(Duration.millis(230), next);
+        fade.setFromValue(0);
+        fade.setToValue(1);
+        TranslateTransition translate = new TranslateTransition(Duration.millis(230), next);
+        translate.setFromY(9);
+        translate.setToY(0);
+        new ParallelTransition(fade, translate).play();
+    }
+
+    private Node buildDashboard() {
+        int totalCapacity = 0;
+        int availableSeats = 0;
+        for (Bus bus : busService.getAllBuses()) {
+            totalCapacity += bus.getTotalSeats();
+            availableSeats += bus.getAvailableSeats();
+        }
+        int bookedSeats = totalCapacity - availableSeats;
+        double occupancy = totalCapacity == 0 ? 0 : (double) bookedSeats / totalCapacity;
+
+        HBox stats = new HBox(16,
+                statCard("TOTAL BUSES", String.valueOf(busService.getBusCount()), "Active fleet"),
+                statCard("PASSENGERS", String.valueOf(passengerService.getPassengerCount()), "Registered records"),
+                statCard("ROUTES", String.valueOf(routeService.getRouteCount()), "Connected routes"),
+                statCard("TICKETS", String.valueOf(ticketService.getTicketCount()), "All statuses"));
+        for (Node stat : stats.getChildren()) {
+            HBox.setHgrow(stat, Priority.ALWAYS);
+        }
+
+        Label capacityTitle = new Label("Fleet seat capacity");
+        capacityTitle.getStyleClass().add("card-title");
+        Label capacityDescription = new Label("Live occupancy across all registered buses");
+        capacityDescription.getStyleClass().add("muted");
+        ProgressBar occupancyBar = new ProgressBar(occupancy);
+        occupancyBar.setMaxWidth(Double.MAX_VALUE);
+        occupancyBar.getStyleClass().add("occupancy-bar");
+        Label occupancyText = new Label(bookedSeats + " booked  ·  "
+                + String.format("%.0f", occupancy * 100) + "% occupied");
+        occupancyText.getStyleClass().add("occupancy-label");
+        HBox capacityNumbers = new HBox(30,
+                metric("Total capacity", totalCapacity + " seats"),
+                metric("Available", availableSeats + " seats"),
+                metric("Booked", bookedSeats + " seats"));
+        VBox capacityCard = SmartBusViewBuilder.card(
+                new HBox(headingGroup(capacityTitle, capacityDescription), spacer(),
+                        smallTag("LIVE FLEET")),
+                occupancyBar, occupancyText, capacityNumbers);
+
+        Label actionsTitle = new Label("Quick actions");
+        actionsTitle.getStyleClass().add("card-title");
+        Button book = SmartBusViewBuilder.button("Book a ticket", "button-primary");
+        Button addBus = SmartBusViewBuilder.button("Add a bus", "button-secondary");
+        Button addRoute = SmartBusViewBuilder.button("Add a route", "button-secondary");
+        book.setOnAction(event -> showView("tickets"));
+        addBus.setOnAction(event -> {
+            showView("buses");
+            Platform.runLater(this::addBus);
+        });
+        addRoute.setOnAction(event -> {
+            showView("routes");
+            Platform.runLater(this::addRoute);
+        });
+        enableHoverScale(book, 1.025);
+        enableHoverScale(addBus, 1.025);
+        enableHoverScale(addRoute, 1.025);
+        HBox actionButtons = new HBox(10, book, addBus, addRoute);
+        VBox actions = SmartBusViewBuilder.card(actionsTitle,
+                new Label("Common tasks, ready when you are."),
+                actionButtons);
+        actions.getStyleClass().add("quick-actions-card");
+
+        return SmartBusViewBuilder.page("Dashboard", "A real-time snapshot of your SmartBus operations.",
+                stats, capacityCard, actions);
+    }
+
+    private VBox statCard(String title, String value, String caption) {
+        Label eyebrow = new Label(title);
+        eyebrow.getStyleClass().add("stat-eyebrow");
+        Label number = new Label(value);
+        number.getStyleClass().add("stat-number");
+        Label hint = new Label(caption);
+        hint.getStyleClass().add("muted");
+        VBox card = SmartBusViewBuilder.card(eyebrow, number, hint);
+        card.getStyleClass().add("stat-card");
+        enableHoverScale(card, 1.018);
+        return card;
+    }
+
+    private Node buildBusView() {
+        TableView<Bus> table = new TableView<>();
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.getColumns().add(column("ID", "busId", 75));
+        table.getColumns().add(column("Bus number", "busNumber", 135));
+        table.getColumns().add(column("Type", "busType", 115));
+        table.getColumns().add(column("Total seats", "totalSeats", 100));
+        table.getColumns().add(column("Available", "availableSeats", 105));
+        table.getColumns().add(column("Booked", "bookedSeats", 95));
+        table.setItems(FXCollections.observableArrayList(busService.getAllBuses()));
+        table.setPlaceholder(new Label("No buses registered yet."));
+
+        TextField search = searchField("Enter bus ID");
+        ComboBox<String> method = new ComboBox<>(
+                FXCollections.observableArrayList("Linear Search", "Binary Search"));
+        method.getSelectionModel().selectFirst();
+        Button find = SmartBusViewBuilder.button("Search", "button-secondary");
+        Button clear = SmartBusViewBuilder.button("Clear", "button-quiet");
+        find.setOnAction(event -> searchBus(table, search, method.getValue()));
+        clear.setOnAction(event -> {
+            search.clear();
+            table.setItems(FXCollections.observableArrayList(busService.getAllBuses()));
+        });
+        Button merge = SmartBusViewBuilder.button("Merge sort", "button-secondary");
+        Button quick = SmartBusViewBuilder.button("Quick sort", "button-secondary");
+        merge.setOnAction(event -> {
+            Bus[] sorted = busService.getAllBuses();
+            MergeSort.sort(sorted);
+            table.setItems(FXCollections.observableArrayList(sorted));
+            notifyUser("Fleet sorted by ID using Merge Sort.", false);
+        });
+        quick.setOnAction(event -> {
+            Bus[] sorted = busService.getAllBuses();
+            QuickSort.sort(sorted);
+            table.setItems(FXCollections.observableArrayList(sorted));
+            notifyUser("Fleet sorted by ID using Quick Sort.", false);
+        });
+        Button add = SmartBusViewBuilder.button("＋  Add bus", "button-primary");
+        Button update = SmartBusViewBuilder.button("Update selected", "button-secondary");
+        Button delete = SmartBusViewBuilder.button("Delete selected", "button-danger");
+        add.setOnAction(event -> addBus());
+        update.setOnAction(event -> updateBus(table.getSelectionModel().getSelectedItem()));
+        delete.setOnAction(event -> deleteBus(table.getSelectionModel().getSelectedItem()));
+
+        HBox searchTools = SmartBusViewBuilder.toolbar(method, search, find, clear);
+        SmartBusViewBuilder.grow(search);
+        HBox tableActions = SmartBusViewBuilder.toolbar(merge, quick, spacer(), add, update, delete);
+        VBox panel = SmartBusViewBuilder.card(searchTools, tableActions, table);
+        VBox.setVgrow(table, Priority.ALWAYS);
+        return SmartBusViewBuilder.page("Bus management",
+                "Manage fleet records, search by ID, and compare sorting algorithms.", panel);
+    }
+
+    private void searchBus(TableView<Bus> table, TextField input, String method) {
+        Integer id = parseId(input.getText(), "bus ID");
+        if (id == null) {
+            return;
+        }
+        Bus found;
+        if ("Binary Search".equals(method)) {
+            Bus[] sorted = busService.getAllBuses();
+            MergeSort.sort(sorted);
+            found = BinarySearch.search(sorted, id);
+        } else {
+            found = busService.searchBus(id);
+        }
+        showSearchResult(table, found, "Bus");
+    }
+
+    private void addBus() {
+        Map<String, String> values = showForm("Add bus",
+                new FieldSpec("Bus ID", "id", "", 1),
+                new FieldSpec("Bus number", "number", "", null),
+                new FieldSpec("Bus type", "type", "", null),
+                new FieldSpec("Total seats", "seats", "", 1));
+        if (values == null) {
+            return;
+        }
+        Bus bus = new Bus(Integer.parseInt(values.get("id")), values.get("number"),
+                values.get("type"), Integer.parseInt(values.get("seats")));
+        if (busService.addBus(bus)) {
+            notifyUser("Bus " + bus.getBusNumber() + " added.", false);
+            refreshCurrentView();
+        } else {
+            notifyUser("Could not add bus. Check that the ID is unique and fleet capacity is available.", true);
+        }
+    }
+
+    private void updateBus(Bus bus) {
+        if (bus == null) {
+            notifyUser("Select a bus to update.", true);
+            return;
+        }
+        Map<String, String> values = showForm("Update bus #" + bus.getBusId(),
+                new FieldSpec("Bus number", "number", bus.getBusNumber(), null),
+                new FieldSpec("Bus type", "type", bus.getBusType(), null),
+                new FieldSpec("Total seats", "seats", String.valueOf(bus.getTotalSeats()),
+                        Math.max(1, bus.getBookedSeats())));
+        if (values == null) {
+            return;
+        }
+        boolean updated = busService.updateBus(bus.getBusId(), values.get("number"),
+                values.get("type"), Integer.parseInt(values.get("seats")));
+        notifyUser(updated ? "Bus updated." : "Bus could not be updated.", !updated);
+        refreshCurrentView();
+    }
+
+    private void deleteBus(Bus bus) {
+        if (bus == null) {
+            notifyUser("Select a bus to delete.", true);
+            return;
+        }
+        if (confirm("Delete bus " + bus.getBusNumber() + "?", "This removes the bus record.")) {
+            boolean deleted = busService.deleteBus(bus.getBusId());
+            notifyUser(deleted ? "Bus deleted." : "Bus was not found.", !deleted);
+            refreshCurrentView();
+        }
+    }
+
+    private Node buildPassengerView() {
+        TableView<Passenger> table = new TableView<>();
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.getColumns().add(column("ID", "passengerId", 75));
+        table.getColumns().add(column("Name", "name", 175));
+        table.getColumns().add(column("Phone number", "phoneNumber", 155));
+        table.getColumns().add(column("Email", "email", 230));
+        table.setItems(FXCollections.observableArrayList(passengerService.getAllPassengers()));
+        table.setPlaceholder(new Label("No passengers registered yet."));
+
+        TextField search = searchField("Enter passenger ID");
+        Button find = SmartBusViewBuilder.button("Search", "button-secondary");
+        Button clear = SmartBusViewBuilder.button("Clear", "button-quiet");
+        find.setOnAction(event -> {
+            Integer id = parseId(search.getText(), "passenger ID");
+            if (id != null) {
+                showSearchResult(table, passengerService.findPassenger(id), "Passenger");
+            }
+        });
+        clear.setOnAction(event -> {
+            search.clear();
+            table.setItems(FXCollections.observableArrayList(passengerService.getAllPassengers()));
+        });
+        Button add = SmartBusViewBuilder.button("＋  Add passenger", "button-primary");
+        Button update = SmartBusViewBuilder.button("Update selected", "button-secondary");
+        Button delete = SmartBusViewBuilder.button("Delete selected", "button-danger");
+        add.setOnAction(event -> addPassenger());
+        update.setOnAction(event -> updatePassenger(table.getSelectionModel().getSelectedItem()));
+        delete.setOnAction(event -> deletePassenger(table.getSelectionModel().getSelectedItem()));
+
+        HBox searchTools = SmartBusViewBuilder.toolbar(search, find, clear, spacer(), add, update, delete);
+        SmartBusViewBuilder.grow(search);
+        VBox panel = SmartBusViewBuilder.card(searchTools, table);
+        VBox.setVgrow(table, Priority.ALWAYS);
+        return SmartBusViewBuilder.page("Passenger management",
+                "Maintain passenger contact records and find them quickly by ID.", panel);
+    }
+
+    private void addPassenger() {
+        Map<String, String> values = showForm("Add passenger",
+                new FieldSpec("Passenger ID", "id", "", 1),
+                new FieldSpec("Full name", "name", "", null),
+                new FieldSpec("Phone number", "phone", "", null),
+                new FieldSpec("Email", "email", "", null));
+        if (values == null) {
+            return;
+        }
+        Passenger passenger = new Passenger(Integer.parseInt(values.get("id")),
+                values.get("name"), values.get("phone"), values.get("email"));
+        if (passengerService.addPassenger(passenger)) {
+            notifyUser("Passenger added.", false);
+            refreshCurrentView();
+        } else {
+            notifyUser("Could not add passenger. Check that the ID is unique and capacity is available.", true);
+        }
+    }
+
+    private void updatePassenger(Passenger passenger) {
+        if (passenger == null) {
+            notifyUser("Select a passenger to update.", true);
+            return;
+        }
+        Map<String, String> values = showForm("Update passenger #" + passenger.getPassengerId(),
+                new FieldSpec("Full name", "name", passenger.getName(), null),
+                new FieldSpec("Phone number", "phone", passenger.getPhoneNumber(), null),
+                new FieldSpec("Email", "email", passenger.getEmail(), null));
+        if (values == null) {
+            return;
+        }
+        boolean updated = passengerService.updatePassenger(passenger.getPassengerId(),
+                values.get("name"), values.get("phone"), values.get("email"));
+        notifyUser(updated ? "Passenger updated." : "Passenger could not be updated.", !updated);
+        refreshCurrentView();
+    }
+
+    private void deletePassenger(Passenger passenger) {
+        if (passenger == null) {
+            notifyUser("Select a passenger to delete.", true);
+            return;
+        }
+        if (confirm("Delete " + passenger.getName() + "?", "This removes the passenger record.")) {
+            boolean deleted = passengerService.deletePassenger(passenger.getPassengerId());
+            notifyUser(deleted ? "Passenger deleted." : "Passenger was not found.", !deleted);
+            refreshCurrentView();
+        }
+    }
+
+    private Node buildRouteView() {
+        TableView<Route> table = new TableView<>();
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.getColumns().add(column("ID", "routeId", 55));
+        table.getColumns().add(column("Source", "source", 92));
+        table.getColumns().add(column("Destination", "destination", 100));
+        table.getColumns().add(numberColumn("Distance (km)", "distance", 95, " km"));
+        table.getColumns().add(numberColumn("Travel time (hours)", "travelTime", 116, " hours"));
+        table.getColumns().add(numberColumn("Fare", "fare", 90, "Rs. "));
+        table.setItems(FXCollections.observableArrayList(routeService.getAllRoutes()));
+        table.setPlaceholder(new Label("No routes registered yet."));
+
+        TextField search = searchField("Route ID");
+        ComboBox<String> method = new ComboBox<>(
+                FXCollections.observableArrayList("Linear Search", "Binary Search"));
+        method.getSelectionModel().selectFirst();
+        Button find = SmartBusViewBuilder.button("Search", "button-secondary");
+        find.setOnAction(event -> searchRoute(table, search, method.getValue()));
+        Button clear = SmartBusViewBuilder.button("Clear", "button-quiet");
+        clear.setOnAction(event -> {
+            search.clear();
+            table.setItems(FXCollections.observableArrayList(routeService.getAllRoutes()));
+        });
+        Button add = SmartBusViewBuilder.button("＋  Add route", "button-primary");
+        Button sort = SmartBusViewBuilder.button("Merge sort", "button-secondary");
+        add.setOnAction(event -> addRoute());
+        sort.setOnAction(event -> {
+            Route[] routes = routeService.getAllRoutes();
+            MergeSort.sortRoutes(routes);
+            table.setItems(FXCollections.observableArrayList(routes));
+            notifyUser("Routes sorted by ID using Merge Sort.", false);
+        });
+        HBox tools = SmartBusViewBuilder.toolbar(method, search, find, clear, spacer(), sort, add);
+        SmartBusViewBuilder.grow(search);
+        VBox routeTableCard = SmartBusViewBuilder.card(tools, table);
+        VBox.setVgrow(table, Priority.ALWAYS);
+
+        Label graphTitle = new Label("Route network graph");
+        graphTitle.getStyleClass().add("card-title");
+        Label graphHint = new Label("Bidirectional city connections · weighted by distance");
+        graphHint.getStyleClass().add("muted");
+        TextArea graphText = new TextArea(routeService.getGraph().displayGraph());
+        graphText.setEditable(false);
+        graphText.setWrapText(false);
+        graphText.setPrefRowCount(11);
+        graphText.getStyleClass().add("graph-text");
+
+        TextField startCity = searchField("Starting city");
+        Button runBfs = SmartBusViewBuilder.button("Run BFS", "button-primary");
+        HBox bfsTools = SmartBusViewBuilder.toolbar(startCity, runBfs);
+        SmartBusViewBuilder.grow(startCity);
+        HBox bfsNodes = new HBox(8);
+        bfsNodes.setAlignment(Pos.CENTER_LEFT);
+        bfsNodes.getStyleClass().add("bfs-nodes");
+        Label bfsCaption = new Label("Enter a city to explore its connected route network.");
+        bfsCaption.getStyleClass().add("muted");
+        runBfs.setOnAction(event -> runBfs(startCity.getText(), bfsNodes, bfsCaption));
+        VBox graphCard = SmartBusViewBuilder.card(
+                new VBox(4, graphTitle, graphHint), graphText,
+                new Label("BFS traversal runner"), bfsTools, bfsCaption, bfsNodes);
+        VBox.setVgrow(graphText, Priority.ALWAYS);
+
+        HBox split = new HBox(16, routeTableCard, graphCard);
+        HBox.setHgrow(routeTableCard, Priority.ALWAYS);
+        HBox.setHgrow(graphCard, Priority.ALWAYS);
+        routeTableCard.setPrefWidth(650);
+        graphCard.setPrefWidth(450);
+        return SmartBusViewBuilder.page("Routes & network",
+                "Manage journey details and explore connected cities with breadth-first search.", split);
+    }
+
+    private void searchRoute(TableView<Route> table, TextField input, String method) {
+        Integer id = parseId(input.getText(), "route ID");
+        if (id == null) {
+            return;
+        }
+        Route found;
+        if ("Binary Search".equals(method)) {
+            Route[] sorted = routeService.getAllRoutes();
+            MergeSort.sortRoutes(sorted);
+            found = BinarySearch.search(sorted, id);
+        } else {
+            found = routeService.findRoute(id);
+        }
+        showSearchResult(table, found, "Route");
+    }
+
+    private void addRoute() {
+        Map<String, String> values = showForm("Add route",
+                new FieldSpec("Route ID", "id", "", 1),
+                new FieldSpec("Source city", "source", "", null),
+                new FieldSpec("Destination city", "destination", "", null),
+                new FieldSpec("Distance (km)", "distance", "", 0.01),
+                new FieldSpec("Travel time (hours)", "time", "", 0.01),
+                new FieldSpec("Fare (Rs.)", "fare", "", 0));
+        if (values == null) {
+            return;
+        }
+        Route route = new Route(Integer.parseInt(values.get("id")), values.get("source"),
+                values.get("destination"), Double.parseDouble(values.get("distance")),
+                Double.parseDouble(values.get("time")), Double.parseDouble(values.get("fare")));
+        if (routeService.addRoute(route)) {
+            notifyUser("Route " + route.getSource() + " – " + route.getDestination() + " added.", false);
+            refreshCurrentView();
+        } else {
+            notifyUser("Could not add route. Check the ID, city pair, distance, and route capacity.", true);
+        }
+    }
+
+    private void runBfs(String city, HBox nodes, Label caption) {
+        if (city == null || city.trim().isEmpty()) {
+            notifyUser("Enter a starting city for BFS.", true);
+            return;
+        }
+        String path = routeService.getGraph().BFS(city.trim());
+        if ("Starting city not found!".equals(path)) {
+            nodes.getChildren().clear();
+            caption.setText("No connected city matches \"" + city.trim() + "\".");
+            notifyUser("Starting city not found in the route graph.", true);
+            return;
+        }
+
+        String[] cities = path.split(" -> ");
+        nodes.getChildren().clear();
+        List<Label> chips = new ArrayList<>();
+        for (String item : cities) {
+            Label chip = new Label(item);
+            chip.getStyleClass().add("bfs-node");
+            chips.add(chip);
+            nodes.getChildren().add(chip);
+        }
+        caption.setText("Breadth-first traversal · " + cities.length + " cities visited");
+        Timeline timeline = new Timeline();
+        for (int i = 0; i < chips.size(); i++) {
+            final int index = i;
+            timeline.getKeyFrames().add(new KeyFrame(Duration.millis(i * 380L), event -> {
+                chips.get(index).getStyleClass().add("bfs-node-visited");
+                chips.get(index).setScaleX(1.05);
+                chips.get(index).setScaleY(1.05);
+            }));
+        }
+        timeline.play();
+    }
+
+    private Node buildTicketView() {
+        ComboBox<Passenger> passengerChoice = new ComboBox<>();
+        passengerChoice.setItems(FXCollections.observableArrayList(passengerService.getAllPassengers()));
+        passengerChoice.setConverter(new StringConverter<Passenger>() {
+            @Override
+            public String toString(Passenger passenger) {
+                return passenger == null ? "" : passenger.getName() + "  ·  #" + passenger.getPassengerId();
+            }
+            @Override
+            public Passenger fromString(String value) {
+                return null;
+            }
+        });
+        passengerChoice.setPromptText("Select passenger");
+        passengerChoice.setMaxWidth(Double.MAX_VALUE);
+
+        ComboBox<Bus> busChoice = new ComboBox<>();
+        busChoice.setItems(FXCollections.observableArrayList(busService.getAllBuses()));
+        busChoice.setConverter(new StringConverter<Bus>() {
+            @Override
+            public String toString(Bus bus) {
+                return bus == null ? "" : bus.getBusNumber() + "  ·  " + bus.getAvailableSeats()
+                        + " seats available";
+            }
+            @Override
+            public Bus fromString(String value) {
+                return null;
+            }
+        });
+        busChoice.setPromptText("Select bus");
+        busChoice.setMaxWidth(Double.MAX_VALUE);
+
+        ComboBox<Route> routeChoice = new ComboBox<>();
+        routeChoice.setItems(FXCollections.observableArrayList(routeService.getAllRoutes()));
+        routeChoice.setConverter(new StringConverter<Route>() {
+            @Override
+            public String toString(Route route) {
+                return route == null ? "" : route.getSource() + " → " + route.getDestination()
+                        + "  ·  Rs. " + formatNumber(route.getFare());
+            }
+            @Override
+            public Route fromString(String value) {
+                return null;
+            }
+        });
+        routeChoice.setPromptText("Select route");
+        routeChoice.setMaxWidth(Double.MAX_VALUE);
+
+        Label availability = new Label("Choose a bus to check seat availability.");
+        availability.getStyleClass().add("booking-info");
+        busChoice.valueProperty().addListener((observable, oldBus, bus) -> {
+            if (bus == null) {
+                availability.setText("Choose a bus to check seat availability.");
+            } else if (bus.getAvailableSeats() == 0) {
+                availability.setText("BUS FULL  ·  New booking will join the waiting list");
+                availability.getStyleClass().setAll("booking-info", "booking-waiting");
+            } else {
+                availability.setText(bus.getAvailableSeats() + " seats available · "
+                        + bus.getBookedSeats() + " booked");
+                availability.getStyleClass().setAll("booking-info", "booking-available");
+            }
+        });
+        Button book = SmartBusViewBuilder.button("Book ticket", "button-primary");
+        book.setOnAction(event -> {
+            Passenger passenger = passengerChoice.getValue();
+            Bus bus = busChoice.getValue();
+            Route route = routeChoice.getValue();
+            if (passenger == null || bus == null || route == null) {
+                notifyUser("Select a passenger, bus, and route before booking.", true);
+                return;
+            }
+            Ticket ticket = ticketService.bookTicket(passenger.getPassengerId(),
+                    bus.getBusId(), route.getRouteId());
+            if (ticket == null) {
+                notifyUser("Ticket could not be booked. Check the selected records and ticket capacity.", true);
+                return;
+            }
+            notifyUser("Ticket #" + ticket.getTicketId()
+                    + ("WAITING".equals(ticket.getStatus())
+                    ? " added to the waiting list." : " confirmed."), "WAITING".equals(ticket.getStatus()));
+            refreshCurrentView();
+        });
+
+        GridPane bookingFields = new GridPane();
+        bookingFields.setHgap(14);
+        bookingFields.setVgap(9);
+        addBookingField(bookingFields, 0, "Passenger", passengerChoice);
+        addBookingField(bookingFields, 1, "Bus", busChoice);
+        addBookingField(bookingFields, 2, "Route", routeChoice);
+        VBox bookingCard = SmartBusViewBuilder.card(
+                new VBox(4, new Label("New reservation"), new Label("Select records from your live service data.")),
+                bookingFields, availability, book);
+        bookingCard.getStyleClass().add("booking-card");
+        bookingCard.setPrefWidth(370);
+        VBox.setVgrow(bookingFields, Priority.ALWAYS);
+
+        TableView<Ticket> table = new TableView<>();
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.getColumns().add(column("Ticket ID", "ticketId", 80));
+        table.getColumns().add(objectColumn("Passenger", ticket -> ticket.getPassenger().getName(), 130));
+        table.getColumns().add(objectColumn("Bus", ticket -> ticket.getBus().getBusNumber(), 95));
+        table.getColumns().add(objectColumn("Route", ticket ->
+                ticket.getRoute().getSource() + " → " + ticket.getRoute().getDestination(), 175));
+        table.getColumns().add(column("Seat", "seatNumber", 60));
+        table.getColumns().add(objectColumn("Fare",
+                ticket -> "Rs. " + formatNumber(ticket.getFare()), 85));
+        TableColumn<Ticket, String> status = new TableColumn<>("Status");
+        status.setCellValueFactory(cell ->
+                new javafx.beans.property.SimpleStringProperty(cell.getValue().getStatus()));
+        status.setCellFactory(column -> new TableCell<Ticket, String>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setGraphic(null);
+                    setText(null);
+                    return;
+                }
+                Label badge = new Label(item);
+                badge.getStyleClass().addAll("status-pill", "status-" + item.toLowerCase());
+                setGraphic(badge);
+                setText(null);
+            }
+        });
+        status.setPrefWidth(115);
+        table.getColumns().add(status);
+        table.setItems(FXCollections.observableArrayList(ticketService.getAllTickets()));
+        table.setPlaceholder(new Label("No tickets booked yet."));
+
+        TextField ticketSearch = searchField("Ticket ID");
+        Button find = SmartBusViewBuilder.button("Search", "button-secondary");
+        Button clear = SmartBusViewBuilder.button("Clear", "button-quiet");
+        Button cancel = SmartBusViewBuilder.button("Cancel selected", "button-danger");
+        find.setOnAction(event -> {
+            Integer id = parseId(ticketSearch.getText(), "ticket ID");
+            if (id != null) {
+                showSearchResult(table, ticketService.searchTicket(id), "Ticket");
+            }
+        });
+        clear.setOnAction(event -> {
+            ticketSearch.clear();
+            table.setItems(FXCollections.observableArrayList(ticketService.getAllTickets()));
+        });
+        cancel.setOnAction(event -> cancelTicket(table.getSelectionModel().getSelectedItem()));
+        HBox ticketTools = SmartBusViewBuilder.toolbar(ticketSearch, find, clear, spacer(), cancel);
+        SmartBusViewBuilder.grow(ticketSearch);
+        VBox ticketCard = SmartBusViewBuilder.card(
+                new Label("All tickets"), ticketTools, table);
+        VBox.setVgrow(table, Priority.ALWAYS);
+        HBox layout = new HBox(16, bookingCard, ticketCard);
+        HBox.setHgrow(ticketCard, Priority.ALWAYS);
+        return SmartBusViewBuilder.page("Ticket management",
+                "Create reservations, review ticket status, and manage cancellations.", layout);
+    }
+
+    private void cancelTicket(Ticket ticket) {
+        if (ticket == null) {
+            notifyUser("Select a ticket to cancel.", true);
+            return;
+        }
+        if ("CANCELLED".equals(ticket.getStatus())) {
+            notifyUser("This ticket is already cancelled.", true);
+            return;
+        }
+        String message = "Cancel ticket #" + ticket.getTicketId() + " for "
+                + ticket.getPassenger().getName() + "?";
+        if (!confirm(message, "If a confirmed seat is released, the next eligible waiting passenger will be promoted.")) {
+            return;
+        }
+        boolean wasConfirmed = "CONFIRMED".equals(ticket.getStatus());
+        int waitingBefore = ticketService.getWaitingQueue().size();
+        ticketService.cancelTicket(ticket.getTicketId());
+        boolean promoted = wasConfirmed && waitingBefore > ticketService.getWaitingQueue().size();
+        notifyUser(promoted ? "Ticket cancelled. A waiting passenger was promoted."
+                : "Ticket #" + ticket.getTicketId() + " cancelled.", promoted);
+        refreshCurrentView();
+    }
+
+    private Node buildWaitingView() {
+        Queue<Ticket> queue = ticketService.getWaitingQueue();
+        List<Ticket> waiting = queue.toList();
+        HBox summary = new HBox(12,
+                metric("People waiting", String.valueOf(waiting.size())),
+                metric("Queue order", "FIFO · Front → Rear"));
+        summary.getStyleClass().add("queue-summary");
+
+        HBox queueCards = new HBox(14);
+        queueCards.setAlignment(Pos.TOP_LEFT);
+        if (waiting.isEmpty()) {
+            VBox empty = SmartBusViewBuilder.card(
+                    new Label("The waiting list is clear"),
+                    new Label("When a bus is full, new bookings will appear here in FIFO order."));
+            empty.getStyleClass().add("empty-queue");
+            queueCards.getChildren().add(empty);
+        } else {
+            for (int i = 0; i < waiting.size(); i++) {
+                Ticket ticket = waiting.get(i);
+                VBox item = SmartBusViewBuilder.card(
+                        new Label(String.format("%02d", i + 1)),
+                        new Label("Ticket #" + ticket.getTicketId()),
+                        new Label(ticket.getPassenger().getName()),
+                        new Label(ticket.getBus().getBusNumber()),
+                        new Label(ticket.getRoute().getSource() + " → " + ticket.getRoute().getDestination()));
+                item.getStyleClass().add("queue-card");
+                queueCards.getChildren().add(item);
+                if (i < waiting.size() - 1) {
+                    Label arrow = new Label("→");
+                    arrow.getStyleClass().add("queue-arrow");
+                    queueCards.getChildren().add(arrow);
+                }
+            }
+        }
+
+        VBox queueCard = SmartBusViewBuilder.card(
+                new HBox(new Label("Front of queue"), spacer(), new Label("Rear of queue")),
+                queueCards);
+        ScrollPane scroll = new ScrollPane(queueCard);
+        scroll.setFitToWidth(true);
+        scroll.getStyleClass().add("transparent-scroll");
+        return SmartBusViewBuilder.page("Waiting list",
+                "Live view of the ticketService FIFO queue. Confirmed cancellations promote eligible passengers.",
+                summary, scroll);
+    }
+
+    private void addBookingField(GridPane grid, int row, String label, Node input) {
+        Label fieldLabel = new Label(label);
+        fieldLabel.getStyleClass().add("field-label");
+        grid.add(fieldLabel, 0, row * 2);
+        grid.add(input, 0, row * 2 + 1);
+    }
+
+    private <T> TableColumn<T, ?> column(String title, String property, double width) {
+        TableColumn<T, Object> column = new TableColumn<>(title);
+        column.setCellValueFactory(new javafx.scene.control.cell.PropertyValueFactory<>(property));
+        column.setPrefWidth(width);
+        return column;
+    }
+
+    private TableColumn<Route, String> numberColumn(String title, String property,
+                                                     double width, String prefixOrSuffix) {
+        TableColumn<Route, String> column = new TableColumn<>(title);
+        column.setCellValueFactory(cell -> {
+            double value;
+            switch (property) {
+                case "distance": value = cell.getValue().getDistance(); break;
+                case "travelTime": value = cell.getValue().getTravelTime(); break;
+                default: value = cell.getValue().getFare(); break;
+            }
+            String formatted = formatNumber(value);
+            String text = "fare".equals(property) ? prefixOrSuffix + formatted : formatted + prefixOrSuffix;
+            return new javafx.beans.property.SimpleStringProperty(text);
+        });
+        column.setPrefWidth(width);
+        return column;
+    }
+
+    private TableColumn<Ticket, String> objectColumn(String title,
+                                                      Function<Ticket, String> value,
+                                                      double width) {
+        TableColumn<Ticket, String> column = new TableColumn<>(title);
+        column.setCellValueFactory(cell ->
+                new javafx.beans.property.SimpleStringProperty(value.apply(cell.getValue())));
+        column.setPrefWidth(width);
+        return column;
+    }
+
+    private void showSearchResult(TableView<?> table, Object result, String type) {
+        if (result == null) {
+            notifyUser(type + " not found.", true);
+            return;
+        }
+        table.getSelectionModel().clearSelection();
+        int index = table.getItems().indexOf(result);
+        if (index >= 0) {
+            table.getSelectionModel().select(index);
+            table.scrollTo(index);
+        }
+        notifyUser(type + " found.", false);
+    }
+
+    private Map<String, String> showForm(String title, FieldSpec... specs) {
+        Dialog<Map<String, String>> dialog = new Dialog<>();
+        dialog.setTitle(title);
+        dialog.setHeaderText(null);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        dialog.getDialogPane().getStyleClass().add("form-dialog");
+        GridPane grid = new GridPane();
+        grid.setHgap(14);
+        grid.setVgap(13);
+        grid.setPadding(new Insets(20, 10, 12, 10));
+        ColumnConstraints labelColumn = new ColumnConstraints();
+        labelColumn.setMinWidth(130);
+        ColumnConstraints inputColumn = new ColumnConstraints();
+        inputColumn.setHgrow(Priority.ALWAYS);
+        grid.getColumnConstraints().addAll(labelColumn, inputColumn);
+
+        Map<String, TextField> inputs = new LinkedHashMap<>();
+        for (int i = 0; i < specs.length; i++) {
+            FieldSpec spec = specs[i];
+            Label label = new Label(spec.label);
+            label.getStyleClass().add("field-label");
+            TextField input = new TextField(spec.initial);
+            input.setPromptText(spec.numeric ? "Enter a number" : spec.label);
+            inputs.put(spec.key, input);
+            grid.add(label, 0, i);
+            grid.add(input, 1, i);
+        }
+        dialog.getDialogPane().setContent(grid);
+        Node okButton = dialog.getDialogPane().lookupButton(ButtonType.OK);
+        okButton.addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
+            for (FieldSpec spec : specs) {
+                String value = inputs.get(spec.key).getText().trim();
+                if (value.isEmpty()) {
+                    showAlert(Alert.AlertType.WARNING, "Missing information",
+                            spec.label + " is required.");
+                    event.consume();
+                    return;
+                }
+                if (spec.numeric) {
+                    try {
+                        double numeric = Double.parseDouble(value);
+                        if (!Double.isFinite(numeric) || numeric < spec.minimum) {
+                            throw new NumberFormatException();
+                        }
+                        if (spec.integer && numeric != Math.rint(numeric)) {
+                            throw new NumberFormatException();
+                        }
+                    } catch (NumberFormatException exception) {
+                        showAlert(Alert.AlertType.WARNING, "Invalid " + spec.label,
+                                "Enter a valid number" + (spec.minimum == null
+                                        ? "." : " no smaller than " + spec.minimum + "."));
+                        event.consume();
+                        return;
+                    }
+                }
+            }
+        });
+        dialog.setResultConverter(button -> {
+            if (button != ButtonType.OK) {
+                return null;
+            }
+            Map<String, String> result = new LinkedHashMap<>();
+            inputs.forEach((key, input) -> result.put(key, input.getText().trim()));
+            return result;
+        });
+        return dialog.showAndWait().orElse(null);
+    }
+
+    private Integer parseId(String input, String label) {
+        try {
+            int id = Integer.parseInt(input.trim());
+            if (id <= 0) {
+                throw new NumberFormatException();
+            }
+            return id;
+        } catch (NumberFormatException exception) {
+            notifyUser("Enter a valid positive " + label + ".", true);
+            return null;
+        }
+    }
+
+    private boolean confirm(String title, String details) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Confirm action");
+        alert.setHeaderText(title);
+        alert.setContentText(details);
+        return alert.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK;
+    }
+
+    private void showAlert(Alert.AlertType type, String title, String message) {
+        Alert alert = new Alert(type);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    private void notifyUser(String message, boolean error) {
+        Label toast = new Label(message);
+        toast.getStyleClass().addAll("toast", error ? "toast-error" : "toast-success");
+        toast.setMaxWidth(420);
+        toast.setWrapText(true);
+        toast.setOpacity(0);
+        toast.setTranslateY(12);
+        toastHost.getChildren().add(toast);
+        FadeTransition in = new FadeTransition(Duration.millis(180), toast);
+        in.setToValue(1);
+        TranslateTransition slideIn = new TranslateTransition(Duration.millis(180), toast);
+        slideIn.setToY(0);
+        new ParallelTransition(in, slideIn).play();
+        Timeline dismiss = new Timeline(new KeyFrame(Duration.seconds(3.2), event -> {
+            FadeTransition out = new FadeTransition(Duration.millis(180), toast);
+            out.setToValue(0);
+            out.setOnFinished(done -> toastHost.getChildren().remove(toast));
+            out.play();
+        }));
+        dismiss.play();
+    }
+
+    private void refreshCurrentView() {
+        showView(activeView);
+    }
+
+    private VBox metric(String title, String value) {
+        Label heading = new Label(title);
+        heading.getStyleClass().add("metric-heading");
+        Label amount = new Label(value);
+        amount.getStyleClass().add("metric-value");
+        VBox metric = new VBox(4, heading, amount);
+        metric.getStyleClass().add("metric");
+        return metric;
+    }
+
+    private VBox headingGroup(Node title, Node subtitle) {
+        VBox group = new VBox(4, title, subtitle);
+        return group;
+    }
+
+    private Node spacer() {
+        RegionSpacer spacer = new RegionSpacer();
+        return spacer;
+    }
+
+    private TextField searchField(String prompt) {
+        TextField field = new TextField();
+        field.setPromptText(prompt);
+        field.getStyleClass().add("search-field");
+        return field;
+    }
+
+    private Label smallTag(String text) {
+        Label tag = new Label(text);
+        tag.getStyleClass().add("small-tag");
+        return tag;
+    }
+
+    private String formatNumber(double value) {
+        return value == Math.rint(value) ? String.format("%.0f", value) : String.format("%.1f", value);
+    }
+
+    private void enableHoverScale(Node node, double scale) {
+        node.setOnMouseEntered(event -> {
+            ScaleTransition transition = new ScaleTransition(Duration.millis(130), node);
+            transition.setToX(scale);
+            transition.setToY(scale);
+            transition.play();
+        });
+        node.setOnMouseExited(event -> {
+            ScaleTransition transition = new ScaleTransition(Duration.millis(130), node);
+            transition.setToX(1);
+            transition.setToY(1);
+            transition.play();
+        });
+    }
+
+    private static final class FieldSpec {
+        private final String label;
+        private final String key;
+        private final String initial;
+        private final Double minimum;
+        private final boolean numeric;
+        private final boolean integer;
+
+        private FieldSpec(String label, String key, String initial, Number minimum) {
+            this.label = label;
+            this.key = key;
+            this.initial = initial;
+            this.numeric = minimum != null;
+            this.minimum = minimum == null ? null : minimum.doubleValue();
+            this.integer = "id".equals(key) || "seats".equals(key);
+        }
+    }
+
+    private static final class RegionSpacer extends javafx.scene.layout.Region {
+        private RegionSpacer() {
+            HBox.setHgrow(this, Priority.ALWAYS);
+        }
+    }
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+}

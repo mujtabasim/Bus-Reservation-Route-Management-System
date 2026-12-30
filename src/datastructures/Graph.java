@@ -158,64 +158,68 @@ public class Graph {
     }
 
     // Display the complete graph
-    public void displayGraph() {
+    public String displayGraph() {
 
         if (head == null) {
-            System.out.println("Graph is empty.");
-            return;
+            return "Graph is empty.";
         }
 
+        StringBuilder result = new StringBuilder();
         VertexNode currentVertex = head;
 
         while (currentVertex != null) {
 
-            System.out.print(currentVertex.city + " -> ");
+            result.append(currentVertex.city).append(" -> ");
 
             EdgeNode currentEdge = currentVertex.head;
 
             while (currentEdge != null) {
 
-                System.out.print(
+                result.append(
                         currentEdge.destination +
                                 " (" + currentEdge.distance + " km)"
                 );
 
                 if (currentEdge.next != null) {
-                    System.out.print(" -> ");
+                    result.append(" -> ");
                 }
 
                 currentEdge = currentEdge.next;
             }
 
-            System.out.println();
+            if (currentVertex.next != null) {
+                result.append(System.lineSeparator());
+            }
 
             currentVertex = currentVertex.next;
         }
+
+        return result.toString();
     }
-    public void BFS(String startCity) {
+    public String BFS(String startCity) {
 
         VertexNode start = findCity(startCity);
 
         if (start == null) {
-            System.out.println("Starting city not found!");
-            return;
+            return "Starting city not found!";
         }
 
         Queue<String> queue = new Queue<>();
 
-        String[] visited = new String[100];
-        int visitedCount = 0;
+        java.util.List<String> visited = new java.util.ArrayList<>();
 
-        queue.enqueue(startCity);
-        visited[visitedCount++] = startCity;
-
-        System.out.println("BFS Traversal:");
+        queue.enqueue(start.city);
+        visited.add(start.city);
+        StringBuilder traversal = new StringBuilder();
 
         while (!queue.isEmpty()) {
 
             String currentCity = queue.dequeue();
 
-            System.out.print(currentCity + " ");
+            if (traversal.length() > 0) {
+                traversal.append(" -> ");
+            }
+            traversal.append(currentCity);
 
             VertexNode currentVertex = findCity(currentCity);
 
@@ -224,10 +228,8 @@ public class Graph {
             while (edge != null) {
 
                 boolean alreadyVisited = false;
-
-                for (int i = 0; i < visitedCount; i++) {
-
-                    if (visited[i].equals(edge.destination)) {
+                for (String city : visited) {
+                    if (city.equalsIgnoreCase(edge.destination)) {
                         alreadyVisited = true;
                         break;
                     }
@@ -235,7 +237,7 @@ public class Graph {
 
                 if (!alreadyVisited) {
 
-                    visited[visitedCount++] = edge.destination;
+                    visited.add(edge.destination);
 
                     queue.enqueue(edge.destination);
                 }
@@ -244,6 +246,6 @@ public class Graph {
             }
         }
 
-        System.out.println();
+        return traversal.toString();
     }
 }

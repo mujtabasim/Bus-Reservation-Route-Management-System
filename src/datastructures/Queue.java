@@ -112,4 +112,37 @@ public class Queue<T> {
 
         return false;
     }
+
+    public boolean remove(T value) {
+        Node<T> previous = null;
+        Node<T> current = front;
+
+        while (current != null) {
+            if (current.data.equals(value)) {
+                if (previous == null) {
+                    front = current.next;
+                } else {
+                    previous.next = current.next;
+                }
+                if (current == rear) {
+                    rear = previous;
+                }
+                size--;
+                return true;
+            }
+            previous = current;
+            current = current.next;
+        }
+        return false;
+    }
+
+    public java.util.List<T> toList() {
+        java.util.List<T> elements = new java.util.ArrayList<>(size);
+        Node<T> current = front;
+        while (current != null) {
+            elements.add(current.data);
+            current = current.next;
+        }
+        return java.util.Collections.unmodifiableList(elements);
+    }
 }

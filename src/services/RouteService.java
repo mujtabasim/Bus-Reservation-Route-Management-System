@@ -54,7 +54,7 @@ public class RouteService {
     }
 
     public void displayRouteGraph() {
-        graph.displayGraph();
+        System.out.println(graph.displayGraph());
     }
 
     public void searchRoute(int routeId) {
@@ -72,11 +72,29 @@ public class RouteService {
     }
 
     public void displayBFS(String startingCity) {
-        graph.BFS(startingCity);
+        String traversal = graph.BFS(startingCity);
+        if ("Starting city not found!".equals(traversal)) {
+            System.out.println(traversal);
+        } else {
+            System.out.println("BFS Traversal:");
+            System.out.println(traversal.replace(" -> ", " "));
+        }
     }
 
     public int getRouteCount() {
         return routeCount;
+    }
+
+    public Route[] getAllRoutes() {
+        Route[] activeRoutes = new Route[routeCount];
+        for (int i = 0; i < routeCount; i++) {
+            activeRoutes[i] = routes[i];
+        }
+        return activeRoutes;
+    }
+
+    public Graph getGraph() {
+        return graph;
     }
 
     public Route findRoute(int routeId) {

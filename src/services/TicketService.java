@@ -127,6 +127,18 @@ public class TicketService {
         return ticketCount;
     }
 
+    public Ticket[] getAllTickets() {
+        Ticket[] activeTickets = new Ticket[ticketCount];
+        for (int i = 0; i < ticketCount; i++) {
+            activeTickets[i] = tickets[i];
+        }
+        return activeTickets;
+    }
+
+    public Queue<Ticket> getWaitingQueue() {
+        return waitingQueue;
+    }
+
     public void cancelTicket(int ticketId) {
 
         for (int i = 0; i < ticketCount; i++) {
@@ -138,9 +150,17 @@ public class TicketService {
                     return;
                 }
 
-                tickets[i].setStatus("CANCELLED");
+                Ticket ticket = tickets[i];
+                boolean wasWaiting = "WAITING".equals(ticket.getStatus());
+                ticket.setStatus("CANCELLED");
 
-                Bus bus = tickets[i].getBus();
+                if (wasWaiting) {
+                    waitingQueue.remove(ticket);
+                    System.out.println("Waiting ticket cancelled successfully!");
+                    return;
+                }
+
+                Bus bus = ticket.getBus();
 
                 bus.setAvailableSeats(bus.getAvailableSeats() + 1);
                 processWaitingList(bus);
@@ -148,20 +168,16 @@ public class TicketService {
                 System.out.println("Ticket cancelled successfully!");
                 return;
             }
+
         }
 
         System.out.println("Ticket not found!");
     }
+
     private void processWaitingList(Bus bus) {
-
-        int queueSize = waitingQueue.size();
-
-        for (int i = 0; i < queueSize; i++) {
-
-            Ticket waitingTicket = waitingQueue.dequeue();
-
+        for (Ticket waitingTicket : waitingQueue.toList()) {
             if (waitingTicket.getBus().getBusId() == bus.getBusId()) {
-
+                waitingQueue.remove(waitingTicket);
                 int seatNumber = bus.getBookedSeats() + 1;
 
                 waitingTicket.setSeatNumber(seatNumber);
@@ -176,8 +192,6 @@ public class TicketService {
 
                 return;
             }
-
-            waitingQueue.enqueue(waitingTicket);
         }
     }
     public void displayWaitingList() {
