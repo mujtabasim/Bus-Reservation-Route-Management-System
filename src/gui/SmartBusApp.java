@@ -831,8 +831,10 @@ public class SmartBusApp extends Application {
             Label mapNode = cityNodes.get(cityKey(visitedCities[i]));
             timeline.getKeyFrames().add(new KeyFrame(Duration.millis(i * 240L), event -> {
                 chips.get(index).getStyleClass().add("bfs-node-visited");
+                pulse(chips.get(index));
                 if (mapNode != null) {
                     mapNode.getStyleClass().add("route-map-city-visited");
+                    pulse(mapNode);
                 }
             }));
         }
@@ -844,6 +846,7 @@ public class SmartBusApp extends Application {
                     Duration.millis(pathStart + i * 320L), event -> {
                         if (mapNode != null) {
                             mapNode.getStyleClass().add("route-map-city-path");
+                            pulse(mapNode);
                         }
                         if (index > 0) {
                             Line edge = routeLines.get(edgeKey(path.get(index - 1), path.get(index)));
@@ -1515,6 +1518,15 @@ public class SmartBusApp extends Application {
             transition.setToY(1);
             transition.play();
         });
+    }
+
+    private void pulse(Node node) {
+        node.setScaleX(0.92);
+        node.setScaleY(0.92);
+        ScaleTransition transition = new ScaleTransition(Duration.millis(170), node);
+        transition.setToX(1);
+        transition.setToY(1);
+        transition.play();
     }
 
     private static final class FieldSpec {
