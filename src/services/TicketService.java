@@ -51,6 +51,11 @@ public class TicketService {
             return null;
         }
 
+        if (hasActiveTicket(passengerId)) {
+            System.out.println("Passenger already has an active ticket!");
+            return null;
+        }
+
         if (bus == null) {
             System.out.println("Bus not found!");
             return null;
@@ -84,6 +89,10 @@ public class TicketService {
         if (passenger == null || bus == null) {
             return null;
         }
+        if (hasActiveTicket(passengerId)) {
+            System.out.println("Passenger already has an active ticket!");
+            return null;
+        }
 
         if (requestedSeatNumber > bus.getTotalSeats()) {
             return null;
@@ -99,6 +108,18 @@ public class TicketService {
             return null;
         }
         return createTicket(passenger, bus, journey, requestedSeatNumber);
+    }
+
+    public boolean hasActiveTicket(int passengerId) {
+        for (int i = 0; i < ticketCount; i++) {
+            Ticket ticket = tickets[i];
+            if (ticket.getPassenger().getPassengerId() == passengerId
+                    && ("CONFIRMED".equals(ticket.getStatus())
+                    || "WAITING".equals(ticket.getStatus()))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Ticket createTicket(Passenger passenger, Bus bus,

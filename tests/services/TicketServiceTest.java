@@ -47,6 +47,46 @@ class TicketServiceTest {
     }
 
     @Test
+    void confirmedTicketBlocksAnotherBusUntilThePassengerCancelsIt() {
+        Fixture fixture = new Fixture(2, 2);
+        Ticket first = fixture.tickets.bookJourney(
+                1, 10, "Hyderabad", "Islamabad", 1);
+
+        assertTrue(fixture.tickets.hasActiveTicket(1));
+        assertNull(fixture.tickets.bookJourney(
+                1, 20, "Hyderabad", "Islamabad", 1));
+        assertEquals(1, fixture.tickets.getTicketCount());
+        assertEquals(2, fixture.buses.searchBus(20).getAvailableSeats());
+
+        fixture.tickets.cancelTicket(first.getTicketId());
+
+        assertFalse(fixture.tickets.hasActiveTicket(1));
+        assertNotNull(fixture.tickets.bookJourney(
+                1, 20, "Hyderabad", "Islamabad", 1));
+    }
+
+    @Test
+    void waitingTicketAlsoBlocksAnotherBookingUntilItIsCancelled() {
+        Fixture fixture = new Fixture(1, 2);
+        fixture.tickets.bookJourney(1, 10, "Hyderabad", "Islamabad", 1);
+        Ticket waiting = fixture.tickets.bookJourney(
+                2, 10, "Hyderabad", "Islamabad", 0);
+
+        assertEquals("WAITING", waiting.getStatus());
+        assertTrue(fixture.tickets.hasActiveTicket(2));
+        assertNull(fixture.tickets.bookJourney(
+                2, 20, "Hyderabad", "Islamabad", 1));
+        assertEquals(1, fixture.buses.searchBus(20).getAvailableSeats());
+
+        fixture.tickets.cancelTicket(waiting.getTicketId());
+
+        assertFalse(fixture.tickets.hasActiveTicket(2));
+        assertTrue(fixture.tickets.getWaitingQueue().isEmpty());
+        assertNotNull(fixture.tickets.bookJourney(
+                2, 20, "Hyderabad", "Islamabad", 1));
+    }
+
+    @Test
     void busSeatCapacityUpdatesPreserveTheBookedCount() {
         Bus bus = new Bus(1, "BUS-1", "Coach", 4);
         bus.setAvailableSeats(3);
@@ -133,6 +173,7 @@ class TicketServiceTest {
         assertNotNull(ticket);
         assertEquals(1, ticket.getSeatNumber());
         assertEquals(List.of("Karachi", "Hyderabad"), ticket.getJourney().getStops());
+        assertNull(tickets.bookTicket(1, 99, 99));
     }
 
     private static final class Fixture {

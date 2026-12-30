@@ -35,9 +35,11 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Line;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.util.Duration;
@@ -55,6 +57,7 @@ import services.TicketService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 
@@ -570,38 +573,163 @@ public class SmartBusApp extends Application {
         VBox routeTableCard = SmartBusViewBuilder.card(tools, table);
         VBox.setVgrow(table, Priority.ALWAYS);
 
-        Label graphTitle = new Label("Route network graph");
+        List<String> cities = getRouteCities();
+        ComboBox<Bus> busChoice = new ComboBox<>(
+                FXCollections.observableArrayList(busService.getAllBuses()));
+        busChoice.setConverter(new StringConverter<Bus>() {
+            @Override
+            public String toString(Bus bus) {
+                return bus == null ? "" : bus.getBusNumber() + "  ·  "
+                        + String.join(" → ", bus.getRouteStops());
+            }
+
+            @Override
+            public Bus fromString(String value) {
+                return null;
+            }
+        });
+        busChoice.setPromptText("Select bus");
+        busChoice.setMaxWidth(Double.MAX_VALUE);
+        if (!busChoice.getItems().isEmpty()) {
+            busChoice.getSelectionModel().selectFirst();
+        }
+
+        TextField startCity = searchField("Starting city");
+        TextField destinationCity = searchField("Destination city");
+        Bus initialBus = busChoice.getValue();
+        if (initialBus != null && initialBus.getRouteStops().size() >= 2) {
+            startCity.setText(initialBus.getRouteStops().get(0));
+            destinationCity.setText(initialBus.getRouteStops().get(
+                    initialBus.getRouteStops().size() - 1));
+        }
+
+        Label graphTitle = new Label("Route network map");
         graphTitle.getStyleClass().add("card-title");
-        Label graphHint = new Label("Bidirectional city connections · weighted by distance");
+        Label graphHint = new Label("Connected cities · edge labels show route distances");
         graphHint.getStyleClass().add("muted");
         TextArea graphText = new TextArea(routeService.getGraph().displayGraph());
         graphText.setEditable(false);
-        graphText.setWrapText(false);
-        graphText.setPrefRowCount(11);
+        graphText.setWrapText(true);
+        graphText.setPrefRowCount(4);
+        graphText.setMaxHeight(110);
         graphText.getStyleClass().add("graph-text");
 
-        TextField startCity = searchField("Starting city");
         Button runBfs = SmartBusViewBuilder.button("Run BFS", "button-primary");
-        HBox bfsTools = SmartBusViewBuilder.toolbar(startCity, runBfs);
+        HBox bfsTools = SmartBusViewBuilder.toolbar(busChoice, startCity, destinationCity, runBfs);
+        busChoice.setPrefWidth(250);
+        startCity.setPrefWidth(165);
+        destinationCity.setPrefWidth(165);
+        Label busItinerary = new Label(initialBus == null
+                ? "Select a bus to see its ordered route."
+                : "Bus route: " + String.join("  →  ", initialBus.getRouteStops()));
+        busItinerary.getStyleClass().add("muted");
         SmartBusViewBuilder.grow(startCity);
+        SmartBusViewBuilder.grow(destinationCity);
         HBox bfsNodes = new HBox(8);
         bfsNodes.setAlignment(Pos.CENTER_LEFT);
         bfsNodes.getStyleClass().add("bfs-nodes");
-        Label bfsCaption = new Label("Enter a city to explore its connected route network.");
+        Label bfsCaption = new Label("Choose endpoints to trace the BFS route.");
         bfsCaption.getStyleClass().add("muted");
-        runBfs.setOnAction(event -> runBfs(startCity.getText(), bfsNodes, bfsCaption));
+        Map<String, Label> cityNodes = new LinkedHashMap<>();
+        Map<String, Line> routeLines = new LinkedHashMap<>();
+        Pane networkMap = buildNetworkMap(cities, cityNodes, routeLines);
+        runBfs.setOnAction(event -> runBfs(busChoice.getValue(),
+                startCity.getText(), destinationCity.getText(),
+                cityNodes, routeLines, bfsNodes, bfsCaption));
+        busChoice.valueProperty().addListener((observable, oldBus, bus) -> {
+            if (bus == null || bus.getRouteStops().size() < 2) {
+                startCity.clear();
+                destinationCity.clear();
+                busItinerary.setText("Selected bus has no complete route itinerary.");
+            } else {
+                startCity.setText(bus.getRouteStops().get(0));
+                destinationCity.setText(bus.getRouteStops().get(bus.getRouteStops().size() - 1));
+                busItinerary.setText("Bus route: " + String.join("  →  ", bus.getRouteStops()));
+            }
+            runBfs(busChoice.getValue(), startCity.getText(), destinationCity.getText(),
+                    cityNodes, routeLines, bfsNodes, bfsCaption);
+        });
         VBox graphCard = SmartBusViewBuilder.card(
-                new VBox(4, graphTitle, graphHint), graphText,
-                new Label("BFS traversal runner"), bfsTools, bfsCaption, bfsNodes);
-        VBox.setVgrow(graphText, Priority.ALWAYS);
+                new VBox(4, graphTitle, graphHint),
+                new Label("Select bus and journey"), bfsTools, busItinerary, bfsCaption,
+                networkMap, new Label("Traversal order"), bfsNodes,
+                new Label("Graph adjacency list"), graphText);
+        graphCard.getStyleClass().add("route-map-card");
 
-        HBox split = new HBox(16, routeTableCard, graphCard);
-        HBox.setHgrow(routeTableCard, Priority.ALWAYS);
-        HBox.setHgrow(graphCard, Priority.ALWAYS);
-        routeTableCard.setPrefWidth(650);
-        graphCard.setPrefWidth(450);
+        runBfs(busChoice.getValue(), startCity.getText(), destinationCity.getText(),
+                cityNodes, routeLines, bfsNodes, bfsCaption);
+        VBox split = new VBox(16, routeTableCard, graphCard);
+        VBox.setVgrow(routeTableCard, Priority.ALWAYS);
         return SmartBusViewBuilder.page("Routes & network",
                 "Manage journey details and explore connected cities with breadth-first search.", split);
+    }
+
+    private Pane buildNetworkMap(List<String> cities, Map<String, Label> cityNodes,
+                                 Map<String, Line> routeLines) {
+        Pane map = new Pane();
+        map.getStyleClass().add("route-map");
+        int columns = 3;
+        int rows = Math.max(1, (cities.size() + columns - 1) / columns);
+        map.setPrefSize(760, rows * 130 + 100);
+        map.setMinHeight(rows * 130 + 100);
+
+        Map<String, double[]> positions = new LinkedHashMap<>();
+        for (int i = 0; i < cities.size(); i++) {
+            String city = cities.get(i);
+            int column = i % columns;
+            int row = i / columns;
+            positions.put(cityKey(city), new double[] {110 + column * 250, 70 + row * 130});
+        }
+
+        for (Route route : routeService.getAllRoutes()) {
+            double[] source = positions.get(cityKey(route.getSource()));
+            double[] destination = positions.get(cityKey(route.getDestination()));
+            if (source == null || destination == null) {
+                continue;
+            }
+            Line edge = new Line(source[0], source[1], destination[0], destination[1]);
+            edge.getStyleClass().add("route-map-edge");
+            map.getChildren().add(edge);
+            routeLines.put(edgeKey(route.getSource(), route.getDestination()), edge);
+
+            Label distance = new Label(formatNumber(route.getDistance()) + " km");
+            distance.getStyleClass().add("route-map-distance");
+            distance.setLayoutX((source[0] + destination[0]) / 2 - 28);
+            distance.setLayoutY((source[1] + destination[1]) / 2 - 15);
+            map.getChildren().add(distance);
+        }
+
+        for (String city : cities) {
+            double[] position = positions.get(cityKey(city));
+            Label node = new Label(city);
+            node.setAlignment(Pos.CENTER);
+            node.setPrefSize(130, 42);
+            node.setMinSize(110, 42);
+            node.setLayoutX(position[0] - 65);
+            node.setLayoutY(position[1] - 21);
+            node.getStyleClass().add("route-map-city");
+            map.getChildren().add(node);
+            cityNodes.put(cityKey(city), node);
+        }
+        if (cities.isEmpty()) {
+            Label empty = new Label("Add routes to display connected cities.");
+            empty.getStyleClass().add("muted");
+            empty.setLayoutX(18);
+            empty.setLayoutY(24);
+            map.getChildren().add(empty);
+        }
+        return map;
+    }
+
+    private String cityKey(String city) {
+        return city.toLowerCase(Locale.ROOT);
+    }
+
+    private String edgeKey(String firstCity, String secondCity) {
+        String first = cityKey(firstCity);
+        String second = cityKey(secondCity);
+        return first.compareTo(second) < 0
+                ? first + "|" + second : second + "|" + first;
     }
 
     private void searchRoute(TableView<Route> table, TextField input, String method) {
@@ -642,37 +770,88 @@ public class SmartBusApp extends Application {
         }
     }
 
-    private void runBfs(String city, HBox nodes, Label caption) {
-        if (city == null || city.trim().isEmpty()) {
-            notifyUser("Enter a starting city for BFS.", true);
+    private void runBfs(Bus bus, String startCity, String destinationCity,
+                        Map<String, Label> cityNodes, Map<String, Line> routeLines,
+                        HBox nodes, Label caption) {
+        nodes.getChildren().clear();
+        for (Label cityNode : cityNodes.values()) {
+            cityNode.getStyleClass().removeAll(
+                    "route-map-city-visited", "route-map-city-path");
+        }
+        for (Line routeLine : routeLines.values()) {
+            routeLine.getStyleClass().remove("route-map-edge-path");
+        }
+
+        if (bus == null) {
+            caption.setText("Select a bus to trace its route.");
             return;
         }
-        String path = routeService.getGraph().BFS(city.trim());
-        if ("Starting city not found!".equals(path)) {
-            nodes.getChildren().clear();
-            caption.setText("No connected city matches \"" + city.trim() + "\".");
-            notifyUser("Starting city not found in the route graph.", true);
+        if (startCity == null || startCity.trim().isEmpty()
+                || destinationCity == null || destinationCity.trim().isEmpty()) {
+            caption.setText("Enter an origin and destination for the selected bus.");
+            notifyUser("Enter both cities to trace the selected bus route.", true);
             return;
         }
 
-        String[] cities = path.split(" -> ");
-        nodes.getChildren().clear();
+        String start = startCity.trim();
+        String destination = destinationCity.trim();
+        String traversal = routeService.getGraph().BFS(start);
+        Journey journey = routeService.findJourneyOnItinerary(
+                bus.getRouteStops(), start, destination);
+        if ("Starting city not found!".equals(traversal)) {
+            caption.setText("Starting city \"" + start + "\" is not in the route graph.");
+            notifyUser("Starting city not found in the route graph.", true);
+            return;
+        }
+        if (journey == null) {
+            caption.setText(bus.getBusNumber() + " does not serve "
+                    + start + " → " + destination + " in that stop order.");
+            notifyUser("Selected bus does not serve that journey in order.", true);
+            return;
+        }
+
+        List<String> path = journey.getStops();
+        String[] visitedCities = traversal.split(" -> ");
         List<Label> chips = new ArrayList<>();
-        for (String item : cities) {
-            Label chip = new Label(item);
+        for (String city : visitedCities) {
+            Label chip = new Label(city);
             chip.getStyleClass().add("bfs-node");
             chips.add(chip);
             nodes.getChildren().add(chip);
         }
-        caption.setText("Breadth-first traversal · " + cities.length + " cities visited");
+        caption.setText("Bus " + bus.getBusNumber() + " · "
+                + String.join(" → ", path) + "  ·  "
+                + formatNumber(journey.getDistance()) + " km"
+                + "  ·  " + formatNumber(journey.getTravelTime()) + " hours"
+                + "  ·  BFS visits " + visitedCities.length + " cities");
+
         Timeline timeline = new Timeline();
-        for (int i = 0; i < chips.size(); i++) {
+        for (int i = 0; i < visitedCities.length; i++) {
             final int index = i;
-            timeline.getKeyFrames().add(new KeyFrame(Duration.millis(i * 380L), event -> {
+            Label mapNode = cityNodes.get(cityKey(visitedCities[i]));
+            timeline.getKeyFrames().add(new KeyFrame(Duration.millis(i * 240L), event -> {
                 chips.get(index).getStyleClass().add("bfs-node-visited");
-                chips.get(index).setScaleX(1.05);
-                chips.get(index).setScaleY(1.05);
+                if (mapNode != null) {
+                    mapNode.getStyleClass().add("route-map-city-visited");
+                }
             }));
+        }
+        long pathStart = visitedCities.length * 240L + 220L;
+        for (int i = 0; i < path.size(); i++) {
+            final int index = i;
+            Label mapNode = cityNodes.get(cityKey(path.get(i)));
+            timeline.getKeyFrames().add(new KeyFrame(
+                    Duration.millis(pathStart + i * 320L), event -> {
+                        if (mapNode != null) {
+                            mapNode.getStyleClass().add("route-map-city-path");
+                        }
+                        if (index > 0) {
+                            Line edge = routeLines.get(edgeKey(path.get(index - 1), path.get(index)));
+                            if (edge != null) {
+                                edge.getStyleClass().add("route-map-edge-path");
+                            }
+                        }
+                    }));
         }
         timeline.play();
     }
@@ -834,6 +1013,11 @@ public class SmartBusApp extends Application {
             String destination = destinationChoice.getValue();
             if (passenger == null || bus == null || origin == null || destination == null) {
                 notifyUser("Select a passenger, bus, origin, and destination.", true);
+                return;
+            }
+            if (ticketService.hasActiveTicket(passenger.getPassengerId())) {
+                notifyUser("This passenger already has an active ticket. Cancel it before booking again.",
+                        true);
                 return;
             }
             if (bus.getAvailableSeats() > 0 && selectedSeat[0] == 0) {
