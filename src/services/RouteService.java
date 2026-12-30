@@ -5,6 +5,10 @@ import models.Route;
 import datastructures.Graph;
 import algorithms.MergeSort;
 import algorithms.BinarySearch;
+import models.Journey;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class RouteService {
 
@@ -95,6 +99,70 @@ public class RouteService {
 
     public Graph getGraph() {
         return graph;
+    }
+
+    public Journey findJourney(String source, String destination) {
+        return journeyFromStops(graph.shortestPath(source, destination));
+    }
+
+    public Journey findJourneyOnItinerary(List<String> itinerary,
+                                          String source,
+                                          String destination) {
+        if (itinerary == null || source == null || destination == null) {
+            return null;
+        }
+
+        int sourceIndex = indexOfCity(itinerary, source);
+        int destinationIndex = indexOfCity(itinerary, destination);
+        if (sourceIndex < 0 || destinationIndex <= sourceIndex) {
+            return null;
+        }
+
+        return journeyFromStops(new ArrayList<>(
+                itinerary.subList(sourceIndex, destinationIndex + 1)));
+    }
+
+    private Journey journeyFromStops(List<String> stops) {
+        if (stops == null || stops.size() < 2) {
+            return null;
+        }
+
+        List<Route> segments = new ArrayList<>();
+        for (int i = 0; i < stops.size() - 1; i++) {
+            Route route = findRouteBetween(stops.get(i), stops.get(i + 1));
+            if (route == null) {
+                return null;
+            }
+            segments.add(route);
+        }
+        return new Journey(stops, segments);
+    }
+
+    private Route findRouteBetween(String source, String destination) {
+        for (Route route : routes) {
+            if (route == null) {
+                break;
+            }
+            if (route.getSource().equalsIgnoreCase(source)
+                    && route.getDestination().equalsIgnoreCase(destination)) {
+                return route;
+            }
+            if (route.getSource().equalsIgnoreCase(destination)
+                    && route.getDestination().equalsIgnoreCase(source)) {
+                return new Route(route.getRouteId(), source, destination,
+                        route.getDistance(), route.getTravelTime(), route.getFare());
+            }
+        }
+        return null;
+    }
+
+    private int indexOfCity(List<String> cities, String city) {
+        for (int i = 0; i < cities.size(); i++) {
+            if (cities.get(i) != null && cities.get(i).equalsIgnoreCase(city)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     public Route findRoute(int routeId) {

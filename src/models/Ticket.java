@@ -7,6 +7,7 @@ public class Ticket {
     private Passenger passenger;
     private Bus bus;
     private Route route;
+    private Journey journey;
     private int seatNumber;
     private double fare;
     private String status;
@@ -18,8 +19,21 @@ public class Ticket {
         this.passenger = passenger;
         this.bus = bus;
         this.route = route;
+        this.journey = Journey.forRoute(route);
         this.seatNumber = seatNumber;
         this.fare = fare;
+        this.status = "CONFIRMED";
+    }
+
+    public Ticket(int ticketId, Passenger passenger, Bus bus,
+                  Journey journey, int seatNumber) {
+        this.ticketId = ticketId;
+        this.passenger = passenger;
+        this.bus = bus;
+        this.journey = journey;
+        this.route = journey.getSegments().get(0);
+        this.seatNumber = seatNumber;
+        this.fare = journey.getFare();
         this.status = "CONFIRMED";
     }
 
@@ -37,6 +51,10 @@ public class Ticket {
 
     public Route getRoute() {
         return route;
+    }
+
+    public Journey getJourney() {
+        return journey;
     }
 
     public int getSeatNumber() {
@@ -70,7 +88,8 @@ public class Ticket {
         return "Ticket ID: " + ticketId +
                 "\nPassenger: " + passenger.getName() +
                 "\nBus: " + bus.getBusNumber() +
-                "\nRoute: " + route.getSource() + " to " + route.getDestination() +
+                "\nRoute: " + journey.getOrigin() + " to " + journey.getDestination() +
+                "\nStops: " + String.join(" -> ", journey.getStops()) +
                 "\nSeat Number: " + seatNumber +
                 "\nFare: Rs. " + fare +
                 "\nStatus: " + status;

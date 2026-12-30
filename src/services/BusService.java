@@ -1,5 +1,6 @@
 
 package services;
+import java.util.List;
 import algorithms.MergeSort;
 import algorithms.BinarySearch;
 import models.Bus;
@@ -83,6 +84,11 @@ public class BusService {
         bus.setTotalSeats(totalSeats);
 
         return true;
+    }
+
+    public boolean updateBusItinerary(int busId, List<String> stops) {
+        Bus bus = searchBus(busId);
+        return bus != null && bus.setRouteStops(stops);
     }
 
 

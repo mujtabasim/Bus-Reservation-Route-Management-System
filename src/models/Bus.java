@@ -1,5 +1,9 @@
 package models;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 public class Bus {
 
     private int busId;
@@ -7,6 +11,7 @@ public class Bus {
     private String busType;
     private int totalSeats;
     private int availableSeats;
+    private List<String> routeStops;
 
     public Bus(int busId, String busNumber, String busType, int totalSeats) {
         this.busId = busId;
@@ -14,6 +19,7 @@ public class Bus {
         this.busType = busType;
         this.totalSeats = totalSeats;
         this.availableSeats = totalSeats;
+        this.routeStops = new ArrayList<>();
     }
 
     public int getBusId() {
@@ -36,6 +42,33 @@ public class Bus {
         return availableSeats;
     }
 
+    public List<String> getRouteStops() {
+        return Collections.unmodifiableList(new ArrayList<>(routeStops));
+    }
+
+    public boolean setRouteStops(List<String> stops) {
+        if (stops == null || stops.size() < 2) {
+            return false;
+        }
+
+        List<String> normalizedStops = new ArrayList<>();
+        for (String stop : stops) {
+            if (stop == null || stop.trim().isEmpty()) {
+                return false;
+            }
+            String normalized = stop.trim();
+            for (String existing : normalizedStops) {
+                if (existing.equalsIgnoreCase(normalized)) {
+                    return false;
+                }
+            }
+            normalizedStops.add(normalized);
+        }
+
+        routeStops = normalizedStops;
+        return true;
+    }
+
     public void setBusNumber(String busNumber) {
         this.busNumber = busNumber;
     }
@@ -45,8 +78,10 @@ public class Bus {
     }
 
     public void setTotalSeats(int totalSeats) {
-        if (totalSeats >= 0 && totalSeats >= getBookedSeats()) {
+        int bookedSeats = getBookedSeats();
+        if (totalSeats >= 0 && totalSeats >= bookedSeats) {
             this.totalSeats = totalSeats;
+            this.availableSeats = totalSeats - bookedSeats;
         }
     }
 

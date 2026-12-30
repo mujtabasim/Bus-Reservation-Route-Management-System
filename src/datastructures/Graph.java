@@ -2,6 +2,16 @@ package datastructures;
 
 import models.Route;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
 public class Graph {
 
     private static class EdgeNode {
@@ -247,5 +257,57 @@ public class Graph {
         }
 
         return traversal.toString();
+    }
+
+    public List<String> shortestPath(String startCity, String destinationCity) {
+        VertexNode start = findCity(startCity);
+        VertexNode destination = findCity(destinationCity);
+        if (start == null || destination == null) {
+            return Collections.emptyList();
+        }
+
+        ArrayDeque<VertexNode> queue = new ArrayDeque<>();
+        Set<String> visited = new HashSet<>();
+        Map<String, String> previousCity = new HashMap<>();
+        queue.add(start);
+        visited.add(start.city.toLowerCase(Locale.ROOT));
+
+        while (!queue.isEmpty()) {
+            VertexNode current = queue.remove();
+            if (current == destination) {
+                break;
+            }
+
+            EdgeNode edge = current.head;
+            while (edge != null) {
+                VertexNode next = findCity(edge.destination);
+                String key = next.city.toLowerCase(Locale.ROOT);
+                if (visited.add(key)) {
+                    previousCity.put(next.city, current.city);
+                    queue.add(next);
+                }
+                edge = edge.next;
+            }
+        }
+
+        String destinationKey = destination.city.toLowerCase(Locale.ROOT);
+        if (!visited.contains(destinationKey)) {
+            return Collections.emptyList();
+        }
+
+        List<String> path = new ArrayList<>();
+        String currentCity = destination.city;
+        while (currentCity != null) {
+            path.add(currentCity);
+            if (currentCity.equalsIgnoreCase(start.city)) {
+                break;
+            }
+            currentCity = previousCity.get(currentCity);
+        }
+        if (path.isEmpty() || !path.get(path.size() - 1).equalsIgnoreCase(start.city)) {
+            return Collections.emptyList();
+        }
+        Collections.reverse(path);
+        return Collections.unmodifiableList(path);
     }
 }

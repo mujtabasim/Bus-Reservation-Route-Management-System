@@ -287,6 +287,124 @@
     -fx-font-weight: 600;
 }
 
+.booking-fare {
+    -fx-text-fill: #1D4ED8;
+    -fx-font-size: 13px;
+    -fx-font-weight: 700;
+}
+
+.seat-selection {
+    -fx-text-fill: #334155;
+    -fx-font-size: 11px;
+    -fx-font-weight: 700;
+}
+
+.seat-scroll, .seat-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-padding: 0;
+}
+
+.bus-interior {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 44px 20px 20px 44px;
+    -fx-border-color: #94A3B8;
+    -fx-border-radius: 44px 20px 20px 44px;
+    -fx-border-width: 2px;
+    -fx-padding: 14px 20px;
+    -fx-min-height: 190px;
+}
+
+.bus-front {
+    -fx-alignment: center;
+    -fx-background-color: #E2E8F0;
+    -fx-background-radius: 28px 8px 8px 28px;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 28px 8px 8px 28px;
+    -fx-min-width: 56px;
+    -fx-pref-width: 56px;
+    -fx-padding: 12px 6px;
+}
+
+.bus-front > .label {
+    -fx-text-fill: #64748B;
+    -fx-font-size: 9px;
+    -fx-font-weight: 700;
+}
+
+.bus-front > .driver-wheel {
+    -fx-alignment: center;
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 13px;
+    -fx-border-color: #64748B;
+    -fx-border-radius: 13px;
+    -fx-border-width: 2px;
+    -fx-min-width: 26px;
+    -fx-pref-width: 26px;
+    -fx-min-height: 26px;
+    -fx-pref-height: 26px;
+    -fx-font-size: 15px;
+}
+
+.seat-grid {
+    -fx-padding: 0;
+}
+
+.seat-button {
+    -fx-min-width: 36px;
+    -fx-pref-width: 36px;
+    -fx-min-height: 31px;
+    -fx-pref-height: 31px;
+    -fx-background-radius: 8px 8px 5px 5px;
+    -fx-font-size: 9px;
+    -fx-font-weight: 700;
+    -fx-cursor: hand;
+}
+
+.seat-button:disabled {
+    -fx-opacity: 1;
+}
+
+.seat-free {
+    -fx-background-color: #16A34A;
+    -fx-text-fill: #FFFFFF;
+}
+
+.seat-free:hover {
+    -fx-background-color: #15803D;
+}
+
+.seat-booked {
+    -fx-background-color: #DC2626;
+    -fx-text-fill: #FFFFFF;
+}
+
+.seat-selected {
+    -fx-background-color: #2563EB;
+    -fx-text-fill: #FFFFFF;
+    -fx-effect: dropshadow(gaussian, rgba(37, 99, 235, 0.3), 8, 0, 0, 2);
+}
+
+.seat-legend-swatch {
+    -fx-min-width: 12px;
+    -fx-pref-width: 12px;
+    -fx-min-height: 12px;
+    -fx-pref-height: 12px;
+    -fx-background-radius: 3px;
+}
+
+.seat-legend-swatch.seat-free {
+    -fx-background-color: #16A34A;
+}
+
+.seat-legend-swatch.seat-booked {
+    -fx-background-color: #DC2626;
+}
+
+.seat-legend-swatch.seat-selected {
+    -fx-background-color: #2563EB;
+}
+
 .booking-available {
     -fx-text-fill: #047857;
 }
@@ -370,10 +488,17 @@
     -fx-min-width: 480px;
 }
 
-.transparent-scroll, .transparent-scroll > .viewport {
-    -fx-background-color: transparent;
-    -fx-background: transparent;
+.page-scroll {
+    -fx-background-color: #F8FAFC;
+    -fx-background: #F8FAFC;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
 }
+
+.page-scroll > .viewport {
+    -fx-background-color: #F8FAFC;
+}
+
 
 .toast {
     -fx-background-radius: 9px;

@@ -2,6 +2,7 @@
 package services;
 import datastructures.Queue;
 import models.Bus;
+import models.Journey;
 import models.Passenger;
 import models.Route;
 import models.Ticket;
@@ -60,52 +61,117 @@ public class TicketService {
             return null;
         }
 
-        if (bus.getAvailableSeats() <= 0) {
-
-            Ticket ticket = new Ticket(
-                    nextTicketId,
-                    passenger,
-                    bus,
-                    route,
-                    0,
-                    route.getFare()
-            );
-
-            ticket.setStatus("WAITING");
-
-            waitingQueue.enqueue(ticket);
-
-            tickets[ticketCount] = ticket;
-            ticketCount++;
-            nextTicketId++;
-
+        Ticket ticket = createTicket(passenger, bus, Journey.forRoute(route), 0);
+        if (ticket != null && "WAITING".equals(ticket.getStatus())) {
             System.out.println("Bus is full! Passenger added to waiting list.");
+        } else if (ticket != null) {
+            System.out.println("Ticket booked successfully!");
+        }
+        if (ticket != null) {
             System.out.println("Ticket ID: " + ticket.getTicketId());
+        }
+        return ticket;
+    }
 
-            return ticket;
+    public Ticket bookJourney(int passengerId, int busId, String origin,
+                              String destination, int requestedSeatNumber) {
+        if (ticketCount == tickets.length || requestedSeatNumber < 0) {
+            return null;
         }
 
-        int seatNumber = bus.getBookedSeats() + 1;
+        Passenger passenger = passengerService.findPassenger(passengerId);
+        Bus bus = busService.searchBus(busId);
+        if (passenger == null || bus == null) {
+            return null;
+        }
 
-        Ticket ticket = new Ticket(
-                nextTicketId,
-                passenger,
-                bus,
-                route,
-                seatNumber,
-                route.getFare()
-        );
+        if (requestedSeatNumber > bus.getTotalSeats()) {
+            return null;
+        }
+        Journey journey = routeService.findJourneyOnItinerary(
+                bus.getRouteStops(), origin, destination);
+        if (journey == null) {
+            return null;
+        }
+        if (requestedSeatNumber > 0
+                && (bus.getAvailableSeats() <= 0
+                || isSeatBooked(bus, requestedSeatNumber))) {
+            return null;
+        }
+        return createTicket(passenger, bus, journey, requestedSeatNumber);
+    }
 
-        bus.setAvailableSeats(bus.getAvailableSeats() - 1);
+    private Ticket createTicket(Passenger passenger, Bus bus,
+                                Journey journey, int requestedSeatNumber) {
+        if (ticketCount == tickets.length) {
+            return null;
+        }
+
+        int seatNumber = requestedSeatNumber;
+        if (seatNumber == 0 && bus.getAvailableSeats() > 0) {
+            seatNumber = findAvailableSeat(bus);
+            if (seatNumber == 0) {
+                return null;
+            }
+        }
+
+        Ticket ticket = new Ticket(nextTicketId, passenger, bus, journey, seatNumber);
+        if (seatNumber == 0) {
+            ticket.setStatus("WAITING");
+            waitingQueue.enqueue(ticket);
+        } else {
+            bus.setAvailableSeats(bus.getAvailableSeats() - 1);
+        }
 
         tickets[ticketCount] = ticket;
         ticketCount++;
         nextTicketId++;
-
-        System.out.println("Ticket booked successfully!");
-        System.out.println("Ticket ID: " + ticket.getTicketId());
-
         return ticket;
+    }
+
+    private int findAvailableSeat(Bus bus) {
+        for (int seatNumber = 1; seatNumber <= bus.getTotalSeats(); seatNumber++) {
+            if (!isSeatBooked(bus, seatNumber)) {
+                return seatNumber;
+            }
+        }
+        return 0;
+    }
+
+    private boolean isSeatBooked(Bus bus, int seatNumber) {
+        for (int i = 0; i < ticketCount; i++) {
+            Ticket ticket = tickets[i];
+            if (ticket.getBus().getBusId() == bus.getBusId()
+                    && ticket.getSeatNumber() == seatNumber
+                    && "CONFIRMED".equals(ticket.getStatus())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean[] getBookedSeats(int busId) {
+        Bus bus = busService.searchBus(busId);
+        if (bus == null) {
+            return new boolean[0];
+        }
+        boolean[] occupied = new boolean[bus.getTotalSeats() + 1];
+        for (int seatNumber = 1; seatNumber < occupied.length; seatNumber++) {
+            occupied[seatNumber] = isSeatBooked(bus, seatNumber);
+        }
+        return occupied;
+    }
+
+    public int getHighestBookedSeatNumber(int busId) {
+        int highest = 0;
+        for (int i = 0; i < ticketCount; i++) {
+            Ticket ticket = tickets[i];
+            if (ticket.getBus().getBusId() == busId
+                    && "CONFIRMED".equals(ticket.getStatus())) {
+                highest = Math.max(highest, ticket.getSeatNumber());
+            }
+        }
+        return highest;
     }
 
     public void displayTickets() {
@@ -177,9 +243,12 @@ public class TicketService {
     private void processWaitingList(Bus bus) {
         for (Ticket waitingTicket : waitingQueue.toList()) {
             if (waitingTicket.getBus().getBusId() == bus.getBusId()) {
-                waitingQueue.remove(waitingTicket);
-                int seatNumber = bus.getBookedSeats() + 1;
+                int seatNumber = findAvailableSeat(bus);
+                if (seatNumber == 0) {
+                    continue;
+                }
 
+                waitingQueue.remove(waitingTicket);
                 waitingTicket.setSeatNumber(seatNumber);
                 waitingTicket.setStatus("CONFIRMED");
 
